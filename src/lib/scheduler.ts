@@ -112,12 +112,12 @@ export function generateSchedule(opts: {
           const ra = rolesToday.get(a.t.id) ?? 0;
           const rb = rolesToday.get(b.t.id) ?? 0;
           if (ra !== rb) return ra - rb;
-          const la = load.get(a.t.id) ?? 0;
-          const lb = load.get(b.t.id) ?? 0;
-          if (la !== lb) return la - lb;
           const ya = lastRole.get(a.t.id) === role.key ? 1 : 0;
           const yb = lastRole.get(b.t.id) === role.key ? 1 : 0;
           if (ya !== yb) return ya - yb;
+          const la = load.get(a.t.id) ?? 0;
+          const lb = load.get(b.t.id) ?? 0;
+          if (la !== lb) return la - lb;
           return a.idx - b.idx;
         });
       return candidates[0]?.t ?? null;
