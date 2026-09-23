@@ -1,0 +1,75 @@
+import * as XLSX from "xlsx";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
+import { toPng } from "html-to-image";
+
+export function exportExcel(filename: string, sheets: { name: string; rows: (string | number)[][] }[]) {
+  const wb = XLSX.utils.book_new();
+  for (const s of sheets) {
+    const ws = XLSX.utils.aoa_to_sheet(s.rows);
+    ws["!cols"] = s.rows[0]?.map((_, i) => ({
+      wch: Math.min(40, Math.max(...s.rows.map((r) => String(r[i] ?? "").length), 8) + 2),
+    }));
+    XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+  }
+  XLSX.writeFile(wb, `${filename}.xlsx`);
+}
+
+export function exportPdf(
+  filename: string,
+  title: string,
+  subtitle: string,
+  tables: { heading?: string; head: string[]; body: (string | number)[][] }[],
+  imageDataUrl?: string,
+) {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  doc.setFontSize(16);
+  doc.setTextColor(30, 64, 175);
+  doc.text(title, 14, 16);
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text(subtitle, 14, 22);
+  let y = 28;
+  if (imageDataUrl) {
+    const w = 260;
+    const h = 90;
+    doc.addImage(imageDataUrl, "PNG", 14, y, w, h);
+    y += h + 6;
+  }
+  for (const t of tables) {
+    if (t.heading) {
+      if (y > 170) {
+        doc.addPage();
+        y = 16;
+      }
+      doc.setFontSize(12);
+      doc.setTextColor(30, 64, 175);
+      doc.text(t.heading, 14, y);
+      y += 3;
+    }
+    autoTable(doc, {
+      startY: y,
+      head: [t.head],
+      body: t.body.map((r) => r.map(String)),
+      styles: { fontSize: 8, cellPadding: 1.8 },
+      headStyles: { fillColor: [37, 99, 235] },
+      alternateRowStyles: { fillColor: [239, 246, 255] },
+      margin: { left: 14, right: 14 },
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    y = (doc as any).lastAutoTable.finalY + 8;
+  }
+  doc.save(`${filename}.pdf`);
+}
+
+export async function captureNode(node: HTMLElement) {
+  return toPng(node, { backgroundColor: "#ffffff", pixelRatio: 2 });
+}
+
+export async function downloadPng(node: HTMLElement, filename: string) {
+  const url = await captureNode(node);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${filename}.png`;
+  a.click();
+}
