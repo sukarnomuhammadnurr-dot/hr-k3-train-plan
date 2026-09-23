@@ -97,7 +97,7 @@ export function generateSchedule(opts: {
     const siangTrainers = new Set<string>();
     const pagiTrainers = new Set<string>();
     const rolesToday = new Map<string, number>();
-    const todayRole = new Map<string, string>();
+    const todayRoles = new Map<string, string[]>();
 
     const pick = (role: Role) => {
       const candidates = rotated
