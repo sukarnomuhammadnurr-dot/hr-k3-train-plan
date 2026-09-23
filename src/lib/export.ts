@@ -73,3 +73,31 @@ export async function downloadPng(node: HTMLElement, filename: string) {
   a.download = `${filename}.png`;
   a.click();
 }
+
+export async function exportWebViewPdf(filename: string, pages: HTMLElement[]) {
+  if (pages.length === 0) throw new Error("Tampilan jadwal belum siap diunduh");
+
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 8;
+  const maxWidth = pageWidth - margin * 2;
+  const maxHeight = pageHeight - margin * 2;
+
+  for (const [index, page] of pages.entries()) {
+    if (index > 0) doc.addPage("a4", "landscape");
+    const image = await toPng(page, {
+      backgroundColor: "#ffffff",
+      cacheBust: true,
+      pixelRatio: 2,
+      width: page.offsetWidth,
+      height: page.offsetHeight,
+    });
+    const ratio = Math.min(maxWidth / page.offsetWidth, maxHeight / page.offsetHeight);
+    const width = page.offsetWidth * ratio;
+    const height = page.offsetHeight * ratio;
+    doc.addImage(image, "PNG", (pageWidth - width) / 2, margin, width, height, undefined, "FAST");
+  }
+
+  doc.save(`${filename}_tampilan_web.pdf`);
+}
