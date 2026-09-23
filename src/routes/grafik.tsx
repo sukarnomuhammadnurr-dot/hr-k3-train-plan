@@ -72,7 +72,7 @@ function GrafikPage() {
 
   const downloadExcel = () =>
     exportExcel(filename, [
-      { name: "Sesi per Hari", rows: [["Tanggal", ...trainers.map((t) => t.name)], ...daily.map((r) => [r.tanggal, ...trainers.map((t) => r[t.name] as number)])] },
+      { name: "Sesi per Hari", rows: [["Tanggal", ...trainers.map((t) => t.name)], ...daily.map((r) => [r["tanggal"] as number, ...trainers.map((t) => (r[t.name] as number) ?? 0)])] },
       { name: "Total per Trainer", rows: [["Ranking", "Trainer", "Total Sesi"], ...ranking.map((r, i) => [i + 1, r.name, r.sesi])] },
     ]);
   const downloadPdf = async () => {
@@ -80,7 +80,7 @@ function GrafikPage() {
       const img = chartRef.current ? await captureNode(chartRef.current) : undefined;
       exportPdf(filename, "Grafik Kinerja Trainer", label, [
         { heading: "Ranking Trainer", head: ["Ranking", "Trainer", "Total Sesi"], body: ranking.map((r, i) => [i + 1, r.name, r.sesi]) },
-        { heading: "Sesi per Hari", head: ["Tanggal", ...trainers.map((t) => t.name)], body: daily.map((r) => [r.tanggal, ...trainers.map((t) => r[t.name] as number)]) },
+        { heading: "Sesi per Hari", head: ["Tanggal", ...trainers.map((t) => t.name)], body: daily.map((r) => [r["tanggal"] as number, ...trainers.map((t) => (r[t.name] as number) ?? 0)]) },
       ], img);
     } catch (e) {
       toast.error((e as Error).message);

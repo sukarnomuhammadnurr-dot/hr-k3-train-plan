@@ -22,7 +22,7 @@ interface Role {
 }
 
 const toMinutes = (t: string) => {
-  const [h, m] = t.split(/[.:]/).map(Number);
+  const [h = 0, m = 0] = t.split(/[.:]/).map(Number);
   return h * 60 + m;
 };
 
@@ -83,7 +83,7 @@ export function generateSchedule(opts: {
   for (let day = 0; day < opts.days; day++) {
     const date = addDays(opts.startDate, day);
     const n = active.length;
-    const rotated = n ? active.map((_, i) => active[(i + day) % n]) : [];
+    const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day) % n]!) : [];
     const busy = new Map<string, Material[]>();
     const siangTrainers = new Set<string>();
     const todayRole = new Map<string, string>();

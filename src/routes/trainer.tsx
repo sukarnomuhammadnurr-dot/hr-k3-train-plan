@@ -42,7 +42,7 @@ function TrainerPage() {
     mutationFn: async (t: Partial<Trainer>) => {
       if (!t.name?.trim()) throw new Error("Nama trainer wajib diisi");
       if (t.id) {
-        const { error } = await supabase.from("trainers").update({ name: t.name.trim(), status: t.status }).eq("id", t.id);
+        const { error } = await supabase.from("trainers").update({ name: t.name.trim(), status: t.status ?? "Aktif" }).eq("id", t.id);
         if (error) throw error;
         await supabase.from("schedule_sessions").update({ trainer_name: t.name.trim() }).eq("trainer_id", t.id);
       } else {

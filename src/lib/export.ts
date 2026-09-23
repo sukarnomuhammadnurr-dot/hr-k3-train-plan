@@ -7,7 +7,7 @@ export function exportExcel(filename: string, sheets: { name: string; rows: (str
   const wb = XLSX.utils.book_new();
   for (const s of sheets) {
     const ws = XLSX.utils.aoa_to_sheet(s.rows);
-    ws["!cols"] = s.rows[0]?.map((_, i) => ({
+    ws["!cols"] = (s.rows[0] ?? []).map((_, i) => ({
       wch: Math.min(40, Math.max(...s.rows.map((r) => String(r[i] ?? "").length), 8) + 2),
     }));
     XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
