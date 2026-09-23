@@ -86,6 +86,8 @@ export function generateSchedule(opts: {
     const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day) % n]!) : [];
     const busy = new Map<string, Material[]>();
     const siangTrainers = new Set<string>();
+    const pagiTrainers = new Set<string>();
+    const rolesToday = new Map<string, number>();
     const todayRole = new Map<string, string>();
 
     const pick = (role: Role) => {
@@ -102,10 +104,14 @@ export function generateSchedule(opts: {
         })
         .sort((a, b) => {
           if (role.period === "pagi") {
-            const sa = siangTrainers.has(a.t.id) ? 0 : 1;
-            const sb = siangTrainers.has(b.t.id) ? 0 : 1;
+            // afternoon trainers must receive exactly one morning role first
+            const sa = siangTrainers.has(a.t.id) && !pagiTrainers.has(a.t.id) ? 0 : 1;
+            const sb = siangTrainers.has(b.t.id) && !pagiTrainers.has(b.t.id) ? 0 : 1;
             if (sa !== sb) return sa - sb;
           }
+          const ra = rolesToday.get(a.t.id) ?? 0;
+          const rb = rolesToday.get(b.t.id) ?? 0;
+          if (ra !== rb) return ra - rb;
           const la = load.get(a.t.id) ?? 0;
           const lb = load.get(b.t.id) ?? 0;
           if (la !== lb) return la - lb;
@@ -124,6 +130,8 @@ export function generateSchedule(opts: {
         busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
         load.set(t.id, (load.get(t.id) ?? 0) + role.materials.length);
         if (role.period === "siang") siangTrainers.add(t.id);
+        else pagiTrainers.add(t.id);
+        rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
         todayRole.set(t.id, role.key);
         nextLastRole.set(t.id, role.key);
       }
@@ -145,11 +153,13 @@ export function generateSchedule(opts: {
     }
     nextLastRole.forEach((v, k) => lastRole.set(k, v));
   }
-  return out.sort(
-    (a, b) =>
-      a.day_index - b.day_index ||
-      a.class_label.localeCompare(b.class_label) ||
-      toMinutes(a.start_time) - toMinutes(b.start_time) ||
-      a.sort_order - b.sort_order,
-  );
+  return out
+    .sort(
+      (a, b) =>
+        a.day_index - b.day_index ||
+        a.class_label.localeCompare(b.class_label) ||
+        toMinutes(a.start_time) - toMinutes(b.start_time) ||
+        a.sort_order - b.sort_order,
+    )
+    .map((s, i) => ({ ...s, sort_order: i }));
 }
