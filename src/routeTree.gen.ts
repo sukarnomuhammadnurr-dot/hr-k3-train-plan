@@ -10,13 +10,26 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GrafikRouteImport } from './routes/grafik'
+import { Route as LaporanRouteImport } from './routes/laporan'
 import { Route as ProgramRouteImport } from './routes/program'
 import { Route as TrainerRouteImport } from './routes/trainer'
 import { Route as JadwalIndexRouteImport } from './routes/jadwal.index'
+import { Route as JadwalIdRouteImport } from './routes/jadwal.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GrafikRoute = GrafikRouteImport.update({
+  id: '/grafik',
+  path: '/grafik',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaporanRoute = LaporanRouteImport.update({
+  id: '/laporan',
+  path: '/laporan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgramRoute = ProgramRouteImport.update({
@@ -34,38 +47,77 @@ const JadwalIndexRoute = JadwalIndexRouteImport.update({
   path: '/jadwal/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JadwalIdRoute = JadwalIdRouteImport.update({
+  id: '/jadwal/$id',
+  path: '/jadwal/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/grafik': typeof GrafikRoute
+  '/laporan': typeof LaporanRoute
   '/program': typeof ProgramRoute
   '/trainer': typeof TrainerRoute
+  '/jadwal/$id': typeof JadwalIdRoute
   '/jadwal/': typeof JadwalIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/grafik': typeof GrafikRoute
+  '/laporan': typeof LaporanRoute
   '/program': typeof ProgramRoute
   '/trainer': typeof TrainerRoute
+  '/jadwal/$id': typeof JadwalIdRoute
   '/jadwal': typeof JadwalIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/grafik': typeof GrafikRoute
+  '/laporan': typeof LaporanRoute
   '/program': typeof ProgramRoute
   '/trainer': typeof TrainerRoute
+  '/jadwal/$id': typeof JadwalIdRoute
   '/jadwal/': typeof JadwalIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/program' | '/trainer' | '/jadwal/'
+  fullPaths:
+    | '/'
+    | '/grafik'
+    | '/laporan'
+    | '/program'
+    | '/trainer'
+    | '/jadwal/$id'
+    | '/jadwal/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/program' | '/trainer' | '/jadwal'
-  id: '__root__' | '/' | '/program' | '/trainer' | '/jadwal/'
+  to:
+    | '/'
+    | '/grafik'
+    | '/laporan'
+    | '/program'
+    | '/trainer'
+    | '/jadwal/$id'
+    | '/jadwal'
+  id:
+    | '__root__'
+    | '/'
+    | '/grafik'
+    | '/laporan'
+    | '/program'
+    | '/trainer'
+    | '/jadwal/$id'
+    | '/jadwal/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GrafikRoute: typeof GrafikRoute
+  LaporanRoute: typeof LaporanRoute
   ProgramRoute: typeof ProgramRoute
   TrainerRoute: typeof TrainerRoute
+  JadwalIdRoute: typeof JadwalIdRoute
   JadwalIndexRoute: typeof JadwalIndexRoute
 }
 
@@ -76,6 +128,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/grafik': {
+      id: '/grafik'
+      path: '/grafik'
+      fullPath: '/grafik'
+      preLoaderRoute: typeof GrafikRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/laporan': {
+      id: '/laporan'
+      path: '/laporan'
+      fullPath: '/laporan'
+      preLoaderRoute: typeof LaporanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/program': {
@@ -99,13 +165,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JadwalIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/jadwal/$id': {
+      id: '/jadwal/$id'
+      path: '/jadwal/$id'
+      fullPath: '/jadwal/$id'
+      preLoaderRoute: typeof JadwalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GrafikRoute: GrafikRoute,
+  LaporanRoute: LaporanRoute,
   ProgramRoute: ProgramRoute,
   TrainerRoute: TrainerRoute,
+  JadwalIdRoute: JadwalIdRoute,
   JadwalIndexRoute: JadwalIndexRoute,
 }
 export const routeTree = rootRouteImport
