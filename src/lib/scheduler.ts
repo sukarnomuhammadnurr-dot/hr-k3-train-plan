@@ -29,6 +29,15 @@ const toMinutes = (t: string) => {
 const overlaps = (a: Material, b: Material) =>
   toMinutes(a.start_time) < toMinutes(b.end_time) && toMinutes(b.start_time) < toMinutes(a.end_time);
 
+/**
+ * Materi utama yang tidak boleh dipegang trainer yang sama dalam satu hari.
+ * K3 Umum (pagi) bentrok dengan Alat Berat / Ketinggian+Environmental (siang).
+ */
+const HEAVY_ROLES = ["k3", "alat_berat", "ketinggian_env"];
+
+const isIncompatible = (roleA: string, roleB: string) =>
+  roleA !== roleB && HEAVY_ROLES.includes(roleA) && HEAVY_ROLES.includes(roleB);
+
 export function addDays(dateStr: string, n: number) {
   const d = new Date(dateStr + "T00:00:00");
   d.setDate(d.getDate() + n);
@@ -88,7 +97,7 @@ export function generateSchedule(opts: {
     const siangTrainers = new Set<string>();
     const pagiTrainers = new Set<string>();
     const rolesToday = new Map<string, number>();
-    const todayRole = new Map<string, string>();
+    const todayRoles = new Map<string, string[]>();
 
     const pick = (role: Role) => {
       const candidates = rotated
@@ -98,9 +107,11 @@ export function generateSchedule(opts: {
           return !role.materials.some((m) => b.some((x) => overlaps(x, m)));
         })
         .filter(({ t }) => {
+          const rs = todayRoles.get(t.id) ?? [];
           // A trainer should not hold the same role in two classes on the same day
-          const r = todayRole.get(t.id);
-          return !(r && r === role.key);
+          if (rs.includes(role.key)) return false;
+          // Materi utama tidak boleh digabung dalam satu hari (mis. K3 Umum + Alat Berat)
+          return !rs.some((r) => isIncompatible(r, role.key));
         })
         .sort((a, b) => {
           if (role.period === "pagi") {
@@ -132,7 +143,7 @@ export function generateSchedule(opts: {
         if (role.period === "siang") siangTrainers.add(t.id);
         else pagiTrainers.add(t.id);
         rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
-        todayRole.set(t.id, role.key);
+        todayRoles.set(t.id, [...(todayRoles.get(t.id) ?? []), role.key]);
         nextLastRole.set(t.id, role.key);
       }
       for (const m of role.materials) {
