@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/AppLayout";
 import { GenerateScheduleDialog } from "@/components/GenerateScheduleDialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { allSessionsQuery, schedulesQuery, trainersQuery, formatDate } from "@/lib/queries";
+import bannerAsset from "@/assets/training-banner.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -62,21 +63,30 @@ function Dashboard() {
     <div>
       <PageHeader title="Dashboard" description="Ringkasan manajemen jadwal training K3/HSE" />
 
-      <div className="gradient-banner mb-6 flex flex-col gap-5 rounded-2xl p-6 text-primary-foreground md:flex-row md:items-center md:justify-between md:p-8">
-        <div>
+      <div
+        className="relative mb-6 flex flex-col gap-5 overflow-hidden rounded-2xl p-6 text-primary-foreground shadow-lg md:flex-row md:items-center md:justify-between md:p-8"
+        style={{
+          backgroundImage: `linear-gradient(105deg, color-mix(in oklab, var(--primary) 96%, transparent) 0%, color-mix(in oklab, var(--primary) 82%, transparent) 45%, color-mix(in oklab, var(--primary) 55%, transparent) 100%), linear-gradient(180deg, color-mix(in oklab, var(--foreground) 30%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)), url("${bannerAsset.url}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <div className="relative z-10" style={{ textShadow: "0 1px 8px rgba(0,0,0,0.35)" }}>
           <div className="text-xs font-semibold uppercase tracking-widest opacity-80">TrainPlan</div>
           <h2 className="mt-1 text-2xl font-bold md:text-3xl">Manajemen Jadwal Training</h2>
           <p className="mt-2 max-w-xl text-sm opacity-90">
             Susun jadwal harian secara otomatis dengan rotasi trainer round robin yang adil dan seimbang.
           </p>
         </div>
-        <GenerateScheduleDialog
-          trigger={
-            <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
-              Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
-            </Button>
-          }
-        />
+        <div className="relative z-10">
+          <GenerateScheduleDialog
+            trigger={
+              <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
+                Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
+              </Button>
+            }
+          />
+        </div>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
