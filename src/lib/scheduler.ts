@@ -29,6 +29,15 @@ const toMinutes = (t: string) => {
 const overlaps = (a: Material, b: Material) =>
   toMinutes(a.start_time) < toMinutes(b.end_time) && toMinutes(b.start_time) < toMinutes(a.end_time);
 
+/**
+ * Materi utama yang tidak boleh dipegang trainer yang sama dalam satu hari.
+ * K3 Umum (pagi) bentrok dengan Alat Berat / Ketinggian+Environmental (siang).
+ */
+const HEAVY_ROLES = ["k3", "alat_berat", "ketinggian_env"];
+
+const isIncompatible = (roleA: string, roleB: string) =>
+  roleA !== roleB && HEAVY_ROLES.includes(roleA) && HEAVY_ROLES.includes(roleB);
+
 export function addDays(dateStr: string, n: number) {
   const d = new Date(dateStr + "T00:00:00");
   d.setDate(d.getDate() + n);
