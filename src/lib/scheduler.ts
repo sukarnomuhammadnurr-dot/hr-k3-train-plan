@@ -107,9 +107,11 @@ export function generateSchedule(opts: {
           return !role.materials.some((m) => b.some((x) => overlaps(x, m)));
         })
         .filter(({ t }) => {
+          const rs = todayRoles.get(t.id) ?? [];
           // A trainer should not hold the same role in two classes on the same day
-          const r = todayRole.get(t.id);
-          return !(r && r === role.key);
+          if (rs.includes(role.key)) return false;
+          // Materi utama tidak boleh digabung dalam satu hari (mis. K3 Umum + Alat Berat)
+          return !rs.some((r) => isIncompatible(r, role.key));
         })
         .sort((a, b) => {
           if (role.period === "pagi") {
