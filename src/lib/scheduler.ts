@@ -143,7 +143,7 @@ export function generateSchedule(opts: {
         if (role.period === "siang") siangTrainers.add(t.id);
         else pagiTrainers.add(t.id);
         rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
-        todayRole.set(t.id, role.key);
+        todayRoles.set(t.id, [...(todayRoles.get(t.id) ?? []), role.key]);
         nextLastRole.set(t.id, role.key);
       }
       for (const m of role.materials) {
