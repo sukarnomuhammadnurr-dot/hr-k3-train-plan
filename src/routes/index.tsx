@@ -1,24 +1,156 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Users, CalendarDays, Layers, Clock, Trophy, ArrowRight } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/AppLayout";
+import { GenerateScheduleDialog } from "@/components/GenerateScheduleDialog";
+import { StatusBadge } from "@/components/StatusBadge";
+import { allSessionsQuery, schedulesQuery, trainersQuery, formatDate } from "@/lib/queries";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Dashboard — TrainPlan Training Scheduler" },
+      { name: "description", content: "Ringkasan jadwal training K3/HSE, trainer aktif, dan statistik sesi." },
+      { property: "og:title", content: "Dashboard — TrainPlan Training Scheduler" },
+      { property: "og:description", content: "Ringkasan jadwal training K3/HSE, trainer aktif, dan statistik sesi." },
+    ],
+  }),
+  component: Dashboard,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function StatCard({ icon: Icon, label, value, hint }: { icon: typeof Users; label: string; value: string | number; hint: string }) {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <Card className="shadow-card border-0">
+      <CardContent className="flex items-center gap-4 p-5">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <Icon className="h-6 w-6" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm text-muted-foreground">{label}</div>
+          <div className="text-2xl font-bold">{value}</div>
+          <div className="truncate text-xs text-muted-foreground">{hint}</div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Dashboard() {
+  const { data: trainers = [] } = useQuery(trainersQuery);
+  const { data: schedules = [] } = useQuery(schedulesQuery);
+  const { data: sessions = [] } = useQuery(allSessionsQuery);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const todaySessions = sessions.filter((s) => s.session_date === today && s.trainer_id);
+  const totalClasses = schedules.reduce((a, s) => a + s.class_count, 0);
+  const activeSchedules = schedules.filter((s) => {
+    const end = new Date(s.start_date + "T00:00:00");
+    end.setDate(end.getDate() + s.days - 1);
+    return s.start_date <= today && end.toISOString().slice(0, 10) >= today;
+  });
+
+  const perTrainer = trainers
+    .map((t) => ({ ...t, count: sessions.filter((s) => s.trainer_id === t.id).length }))
+    .sort((a, b) => b.count - a.count);
+  const max = perTrainer[0]?.count || 1;
+  const top = perTrainer[0];
+
+  return (
+    <div>
+      <PageHeader title="Dashboard" description="Ringkasan manajemen jadwal training K3/HSE" />
+
+      <div className="gradient-banner mb-6 flex flex-col gap-5 rounded-2xl p-6 text-primary-foreground md:flex-row md:items-center md:justify-between md:p-8">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-widest opacity-80">TrainPlan</div>
+          <h2 className="mt-1 text-2xl font-bold md:text-3xl">Manajemen Jadwal Training</h2>
+          <p className="mt-2 max-w-xl text-sm opacity-90">
+            Susun jadwal harian secara otomatis dengan rotasi trainer round robin yang adil dan seimbang.
+          </p>
+        </div>
+        <GenerateScheduleDialog
+          trigger={
+            <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
+              Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
+            </Button>
+          }
+        />
+      </div>
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={Users} label="Total Trainer" value={trainers.length} hint={`${trainers.filter((t) => t.status === "Aktif").length} aktif`} />
+        <StatCard icon={Layers} label="Jumlah Kelas" value={totalClasses} hint={`${activeSchedules.length} jadwal sedang berjalan`} />
+        <StatCard icon={Clock} label="Total Sesi Trainer / Hari" value={todaySessions.length} hint={`Hari ini, ${formatDate(today)}`} />
+        <StatCard icon={CalendarDays} label="Jumlah Jadwal Dibuat" value={schedules.length} hint={`${sessions.length} total sesi tercatat`} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="shadow-card border-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><Trophy className="h-4 w-4 text-warning" /> Trainer Terbanyak Mengisi Materi</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {top && top.count > 0 ? (
+              <div className="rounded-xl bg-primary-soft p-5 text-center">
+                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
+                  {top.name.charAt(0)}
+                </div>
+                <div className="text-lg font-bold">{top.name}</div>
+                <div className="text-sm text-muted-foreground">{top.count} sesi</div>
+                <div className="mt-2"><StatusBadge status={top.status} /></div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Belum ada jadwal. Buat jadwal otomatis untuk mulai.</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-card border-0">
+          <CardHeader><CardTitle className="text-base">Jumlah Sesi per Trainer</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {perTrainer.map((t) => (
+              <div key={t.id}>
+                <div className="mb-1 flex justify-between text-sm">
+                  <span className="font-medium">{t.name}</span>
+                  <span className="text-muted-foreground">{t.count} sesi</span>
+                </div>
+                <Progress value={(t.count / max) * 100} className="h-2" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-card border-0">
+          <CardHeader><CardTitle className="text-base">Statistik Training Berjalan</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            {activeSchedules.length === 0 && <p className="text-sm text-muted-foreground">Tidak ada training yang berjalan hari ini.</p>}
+            {activeSchedules.map((s) => {
+              const ss = sessions.filter((x) => x.schedule_id === s.id);
+              const done = ss.filter((x) => x.session_date < today).length;
+              return (
+                <Link key={s.id} to="/jadwal/$id" params={{ id: s.id }} className="block rounded-lg border p-3 transition-colors hover:bg-accent">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">{s.title}</span>
+                    <span className="text-xs text-muted-foreground">{s.class_count} kelas</span>
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground">{formatDate(s.start_date)} · {s.days} hari</div>
+                  <Progress value={ss.length ? (done / ss.length) * 100 : 0} className="mt-2 h-1.5" />
+                </Link>
+              );
+            })}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {trainers.filter((t) => t.status !== "Aktif").map((t) => (
+                <div key={t.id} className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs">
+                  <span className="truncate">{t.name}</span>
+                  <StatusBadge status={t.status} />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
