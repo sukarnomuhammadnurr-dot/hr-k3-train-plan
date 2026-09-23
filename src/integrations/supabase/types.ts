@@ -14,7 +14,210 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      materials: {
+        Row: {
+          class_scope: string | null
+          created_at: string
+          end_time: string
+          id: string
+          name: string
+          period: string
+          role_key: string
+          sort_order: number
+          start_time: string
+        }
+        Insert: {
+          class_scope?: string | null
+          created_at?: string
+          end_time: string
+          id?: string
+          name: string
+          period: string
+          role_key: string
+          sort_order?: number
+          start_time: string
+        }
+        Update: {
+          class_scope?: string | null
+          created_at?: string
+          end_time?: string
+          id?: string
+          name?: string
+          period?: string
+          role_key?: string
+          sort_order?: number
+          start_time?: string
+        }
+        Relationships: []
+      }
+      schedule_sessions: {
+        Row: {
+          class_label: string
+          created_at: string
+          day_index: number
+          end_time: string
+          id: string
+          material_name: string
+          period: string
+          role_key: string
+          schedule_id: string
+          session_date: string
+          sort_order: number
+          start_time: string
+          trainer_id: string | null
+          trainer_name: string | null
+        }
+        Insert: {
+          class_label?: string
+          created_at?: string
+          day_index: number
+          end_time: string
+          id?: string
+          material_name: string
+          period: string
+          role_key: string
+          schedule_id: string
+          session_date: string
+          sort_order?: number
+          start_time: string
+          trainer_id?: string | null
+          trainer_name?: string | null
+        }
+        Update: {
+          class_label?: string
+          created_at?: string
+          day_index?: number
+          end_time?: string
+          id?: string
+          material_name?: string
+          period?: string
+          role_key?: string
+          schedule_id?: string
+          session_date?: string
+          sort_order?: number
+          start_time?: string
+          trainer_id?: string | null
+          trainer_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "schedule_sessions_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "schedule_sessions_trainer_id_fkey"
+            columns: ["trainer_id"]
+            isOneToOne: false
+            referencedRelation: "trainers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      schedules: {
+        Row: {
+          class_count: number
+          created_at: string
+          days: number
+          id: string
+          start_date: string
+          title: string
+        }
+        Insert: {
+          class_count?: number
+          created_at?: string
+          days: number
+          id?: string
+          start_date: string
+          title: string
+        }
+        Update: {
+          class_count?: number
+          created_at?: string
+          days?: number
+          id?: string
+          start_date?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      session_history: {
+        Row: {
+          class_label: string | null
+          created_at: string
+          id: string
+          material_name: string | null
+          new_trainer_name: string | null
+          note: string
+          old_trainer_name: string | null
+          schedule_id: string
+          session_date: string | null
+          session_id: string | null
+        }
+        Insert: {
+          class_label?: string | null
+          created_at?: string
+          id?: string
+          material_name?: string | null
+          new_trainer_name?: string | null
+          note: string
+          old_trainer_name?: string | null
+          schedule_id: string
+          session_date?: string | null
+          session_id?: string | null
+        }
+        Update: {
+          class_label?: string | null
+          created_at?: string
+          id?: string
+          material_name?: string | null
+          new_trainer_name?: string | null
+          note?: string
+          old_trainer_name?: string | null
+          schedule_id?: string
+          session_date?: string | null
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_history_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_history_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "schedule_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trainers: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          status?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
