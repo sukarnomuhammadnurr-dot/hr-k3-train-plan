@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProgramRouteImport } from './routes/program'
+import { Route as TrainerRouteImport } from './routes/trainer'
+import { Route as JadwalIndexRouteImport } from './routes/jadwal.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProgramRoute = ProgramRouteImport.update({
+  id: '/program',
+  path: '/program',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrainerRoute = TrainerRouteImport.update({
+  id: '/trainer',
+  path: '/trainer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JadwalIndexRoute = JadwalIndexRouteImport.update({
+  id: '/jadwal/',
+  path: '/jadwal/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/program': typeof ProgramRoute
+  '/trainer': typeof TrainerRoute
+  '/jadwal/': typeof JadwalIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/program': typeof ProgramRoute
+  '/trainer': typeof TrainerRoute
+  '/jadwal': typeof JadwalIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/program': typeof ProgramRoute
+  '/trainer': typeof TrainerRoute
+  '/jadwal/': typeof JadwalIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/program' | '/trainer' | '/jadwal/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/program' | '/trainer' | '/jadwal'
+  id: '__root__' | '/' | '/program' | '/trainer' | '/jadwal/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ProgramRoute: typeof ProgramRoute
+  TrainerRoute: typeof TrainerRoute
+  JadwalIndexRoute: typeof JadwalIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/program': {
+      id: '/program'
+      path: '/program'
+      fullPath: '/program'
+      preLoaderRoute: typeof ProgramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trainer': {
+      id: '/trainer'
+      path: '/trainer'
+      fullPath: '/trainer'
+      preLoaderRoute: typeof TrainerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jadwal/': {
+      id: '/jadwal/'
+      path: '/jadwal'
+      fullPath: '/jadwal/'
+      preLoaderRoute: typeof JadwalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ProgramRoute: ProgramRoute,
+  TrainerRoute: TrainerRoute,
+  JadwalIndexRoute: JadwalIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
