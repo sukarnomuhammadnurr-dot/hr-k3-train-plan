@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, FileSpreadsheet, FileText, Printer, UserRoundPen, History, AlertTriangle } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText, Printer, UserRoundPen, History, AlertTriangle, Download, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, historyQuery, scheduleSessionsQuery, schedulesQuery, trainersQuery } from "@/lib/queries";
-import { exportExcel, exportPdf } from "@/lib/export";
+import { exportExcel, exportPdf, exportWebViewPdf } from "@/lib/export";
 import type { ScheduleSession } from "@/lib/types";
 
 export const Route = createFileRoute("/jadwal/$id")({
@@ -39,6 +39,8 @@ function JadwalDetail() {
   const { data: history = [] } = useQuery(historyQuery(id));
   const [editing, setEditing] = useState<ScheduleSession | null>(null);
   const [newTrainerId, setNewTrainerId] = useState<string>("");
+  const [isExportingWebPdf, setIsExportingWebPdf] = useState(false);
+  const exportPagesRef = useRef<Record<number, HTMLDivElement | null>>({});
 
   const days = [...new Set(sessions.map((s) => s.day_index))].sort((a, b) => a - b);
   const classes = [...new Set(sessions.map((s) => s.class_label))].sort();
@@ -104,6 +106,18 @@ function JadwalDetail() {
       { head, body: rows },
       { heading: "Jumlah Sesi per Trainer", head: ["Trainer", "Jumlah Sesi"], body: perTrainer },
     ]);
+  const onWebPdf = async () => {
+    setIsExportingWebPdf(true);
+    try {
+      const pages = days.map((day) => exportPagesRef.current[day]).filter((page): page is HTMLDivElement => Boolean(page));
+      await exportWebViewPdf(filename, pages);
+      toast.success("PDF tampilan web berhasil diunduh");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "PDF gagal dibuat");
+    } finally {
+      setIsExportingWebPdf(false);
+    }
+  };
 
   if (!isLoading && !schedule && schedules.length) return <p>Jadwal tidak ditemukan.</p>;
 
@@ -119,6 +133,10 @@ function JadwalDetail() {
           <>
             <Button variant="outline" size="sm" onClick={onExcel} className="gap-2"><FileSpreadsheet className="h-4 w-4 text-success" /> Export Excel</Button>
             <Button variant="outline" size="sm" onClick={onPdf} className="gap-2"><FileText className="h-4 w-4 text-destructive" /> Export PDF</Button>
+            <Button variant="outline" size="sm" onClick={onWebPdf} disabled={isExportingWebPdf || sessions.length === 0} className="gap-2">
+              {isExportingWebPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 text-primary" />}
+              Download PDF Tampilan Web
+            </Button>
             <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-2"><Printer className="h-4 w-4" /> Print Jadwal</Button>
           </>
         }
@@ -185,6 +203,84 @@ function JadwalDetail() {
                     </Table>
                   </Card>
                 ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="pointer-events-none fixed left-[-12000px] top-0" aria-hidden="true">
+        {days.map((d) => {
+          const daySessions = sessions.filter((s) => s.day_index === d);
+          const date = daySessions[0]?.session_date ?? "";
+          return (
+            <div
+              key={`pdf-${d}`}
+              ref={(node) => { exportPagesRef.current[d] = node; }}
+              className="w-[1120px] bg-background p-8 text-foreground"
+            >
+              <div className="mb-6 overflow-hidden rounded-lg bg-primary-deep px-7 py-6 text-primary-foreground">
+                <div className="flex items-center justify-between gap-8">
+                  <div>
+                    <div className="mb-3 flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-foreground text-sm font-bold text-primary-deep">TP</span>
+                      <div>
+                        <p className="text-lg font-bold">TrainPlan</p>
+                        <p className="text-xs text-primary-foreground/80">Training Scheduler K3 / HSE</p>
+                      </div>
+                    </div>
+                    <h1 className="text-2xl font-bold">Jadwal Training</h1>
+                    <p className="mt-1 text-sm text-primary-foreground/85">{schedule?.title ?? "Jadwal"}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold">{schedule ? `${schedule.days} hari · ${schedule.class_count} kelas` : ""}</p>
+                    <p className="mt-1 text-xs text-primary-foreground/80">Mulai {schedule ? formatDate(schedule.start_date) : ""}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-3 flex items-center gap-3">
+                <span className="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">Hari {d + 1}</span>
+                <span className="text-base font-bold">{formatDate(date)}</span>
+              </div>
+
+              <div className={`grid gap-4 ${classes.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+                {classes.map((c) => (
+                  <div key={`pdf-${d}-${c}`} className="overflow-hidden rounded-lg border bg-card">
+                    <div className="bg-primary-soft px-4 py-3 text-sm font-bold text-primary-deep">Kelas {c}</div>
+                    <table className="w-full border-collapse text-left text-sm">
+                      <thead className="bg-muted">
+                        <tr className="border-b">
+                          <th className="w-28 px-4 py-3 text-xs font-semibold">Jam</th>
+                          <th className="px-4 py-3 text-xs font-semibold">Materi</th>
+                          <th className="w-44 px-4 py-3 text-xs font-semibold">Pemateri</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {daySessions.filter((s) => s.class_label === c).map((s, i, arr) => {
+                          const firstSiang = s.period === "siang" && arr[i - 1]?.period === "pagi";
+                          return (
+                            <tr key={`pdf-session-${s.id}`} className={`border-b last:border-b-0 ${firstSiang ? "border-t-2 border-t-primary/30" : ""}`}>
+                              <td className="px-4 py-3 font-mono text-xs">{s.start_time} – {s.end_time}</td>
+                              <td className="px-4 py-3 font-semibold">{s.material_name}</td>
+                              <td className="px-4 py-3">
+                                <span className="inline-flex items-center gap-2">
+                                  {s.trainer_name && <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{s.trainer_name.charAt(0)}</span>}
+                                  <span>{s.trainer_name ?? "Belum ditentukan"}</span>
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 flex items-center justify-between border-t pt-3 text-[11px] text-muted-foreground">
+                <span>Dokumen jadwal training perusahaan</span>
+                <span>TrainPlan · Halaman {d + 1} dari {days.length}</span>
               </div>
             </div>
           );
