@@ -1,0 +1,165 @@
+import type { Material, Trainer } from "./types";
+
+export interface GeneratedSession {
+  day_index: number;
+  session_date: string;
+  class_label: string;
+  material_name: string;
+  period: string;
+  start_time: string;
+  end_time: string;
+  role_key: string;
+  sort_order: number;
+  trainer_id: string | null;
+  trainer_name: string | null;
+}
+
+interface Role {
+  key: string;
+  classLabel: string;
+  period: "pagi" | "siang";
+  materials: Material[];
+}
+
+const toMinutes = (t: string) => {
+  const [h = 0, m = 0] = t.split(/[.:]/).map(Number);
+  return h * 60 + m;
+};
+
+const overlaps = (a: Material, b: Material) =>
+  toMinutes(a.start_time) < toMinutes(b.end_time) && toMinutes(b.start_time) < toMinutes(a.end_time);
+
+export function addDays(dateStr: string, n: number) {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function buildRoles(materials: Material[], classCount: number): Role[] {
+  const pagi = materials.filter((m) => m.period === "pagi");
+  const siang = materials.filter((m) => m.period === "siang");
+  const classes = classCount === 2 ? ["A", "B"] : ["A"];
+  const roles: Role[] = [];
+
+  // Siang roles: each class gets its own afternoon track (or all tracks in single-class mode)
+  const siangKeys = [...new Set(siang.map((m) => m.role_key))];
+  for (const cls of classes) {
+    const keys = classCount === 2 ? siangKeys.filter((k) => siang.find((m) => m.role_key === k)?.class_scope === cls) : siangKeys;
+    for (const k of keys) {
+      roles.push({ key: k, classLabel: cls, period: "siang", materials: siang.filter((m) => m.role_key === k) });
+    }
+  }
+  // Pagi roles: every class gets the same materials
+  const pagiKeys = [...new Set(pagi.map((m) => m.role_key))];
+  for (const cls of classes) {
+    for (const k of pagiKeys) {
+      roles.push({ key: k, classLabel: cls, period: "pagi", materials: pagi.filter((m) => m.role_key === k) });
+    }
+  }
+  return roles;
+}
+
+/**
+ * Deterministic round-robin rotation:
+ * - trainer order shifts by one position each day
+ * - afternoon roles are assigned first, then those trainers are prioritised for a morning role
+ * - candidates are ranked by total load, then by "did not teach this material yesterday", then rotation order
+ * - time conflicts within the same day are never allowed
+ */
+export function generateSchedule(opts: {
+  startDate: string;
+  days: number;
+  classCount: number;
+  trainers: Trainer[];
+  materials: Material[];
+}): GeneratedSession[] {
+  const active = opts.trainers.filter((t) => t.status === "Aktif");
+  const roles = buildRoles(opts.materials, opts.classCount);
+  const load = new Map<string, number>();
+  const lastRole = new Map<string, string>();
+  const out: GeneratedSession[] = [];
+  let sort = 0;
+
+  for (let day = 0; day < opts.days; day++) {
+    const date = addDays(opts.startDate, day);
+    const n = active.length;
+    const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day) % n]!) : [];
+    const busy = new Map<string, Material[]>();
+    const siangTrainers = new Set<string>();
+    const pagiTrainers = new Set<string>();
+    const rolesToday = new Map<string, number>();
+    const todayRole = new Map<string, string>();
+
+    const pick = (role: Role) => {
+      const candidates = rotated
+        .map((t, idx) => ({ t, idx }))
+        .filter(({ t }) => {
+          const b = busy.get(t.id) ?? [];
+          return !role.materials.some((m) => b.some((x) => overlaps(x, m)));
+        })
+        .filter(({ t }) => {
+          // A trainer should not hold the same role in two classes on the same day
+          const r = todayRole.get(t.id);
+          return !(r && r === role.key);
+        })
+        .sort((a, b) => {
+          if (role.period === "pagi") {
+            // afternoon trainers must receive exactly one morning role first
+            const sa = siangTrainers.has(a.t.id) && !pagiTrainers.has(a.t.id) ? 0 : 1;
+            const sb = siangTrainers.has(b.t.id) && !pagiTrainers.has(b.t.id) ? 0 : 1;
+            if (sa !== sb) return sa - sb;
+          }
+          const ra = rolesToday.get(a.t.id) ?? 0;
+          const rb = rolesToday.get(b.t.id) ?? 0;
+          if (ra !== rb) return ra - rb;
+          const ya = lastRole.get(a.t.id) === role.key ? 1 : 0;
+          const yb = lastRole.get(b.t.id) === role.key ? 1 : 0;
+          if (ya !== yb) return ya - yb;
+          const la = load.get(a.t.id) ?? 0;
+          const lb = load.get(b.t.id) ?? 0;
+          if (la !== lb) return la - lb;
+          return a.idx - b.idx;
+        });
+      return candidates[0]?.t ?? null;
+    };
+
+    const nextLastRole = new Map<string, string>();
+    for (const role of roles) {
+      const t = pick(role);
+      if (t) {
+        busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
+        load.set(t.id, (load.get(t.id) ?? 0) + role.materials.length);
+        if (role.period === "siang") siangTrainers.add(t.id);
+        else pagiTrainers.add(t.id);
+        rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
+        todayRole.set(t.id, role.key);
+        nextLastRole.set(t.id, role.key);
+      }
+      for (const m of role.materials) {
+        out.push({
+          day_index: day,
+          session_date: date,
+          class_label: role.classLabel,
+          material_name: m.name,
+          period: m.period,
+          start_time: m.start_time,
+          end_time: m.end_time,
+          role_key: m.role_key,
+          sort_order: sort++,
+          trainer_id: t?.id ?? null,
+          trainer_name: t?.name ?? null,
+        });
+      }
+    }
+    nextLastRole.forEach((v, k) => lastRole.set(k, v));
+  }
+  return out
+    .sort(
+      (a, b) =>
+        a.day_index - b.day_index ||
+        a.class_label.localeCompare(b.class_label) ||
+        toMinutes(a.start_time) - toMinutes(b.start_time) ||
+        a.sort_order - b.sort_order,
+    )
+    .map((s, i) => ({ ...s, sort_order: i }));
+}
