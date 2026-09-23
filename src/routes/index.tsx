@@ -78,13 +78,15 @@ function Dashboard() {
             Susun jadwal harian secara otomatis dengan rotasi trainer round robin yang adil dan seimbang.
           </p>
         </div>
-        <GenerateScheduleDialog
-          trigger={
-            <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
-              Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
-            </Button>
-          }
-        />
+        <div className="relative z-10">
+          <GenerateScheduleDialog
+            trigger={
+              <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
+                Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
+              </Button>
+            }
+          />
+        </div>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
