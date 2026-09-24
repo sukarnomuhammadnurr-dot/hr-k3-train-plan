@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, FileSpreadsheet, FileText, Printer, UserRoundPen, History, AlertTriangle, Download, Loader2 } from "lucide-react";
+import { TrainerAvatar, useSettings } from "@/lib/appearance";
 import { PageHeader } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,6 +37,7 @@ function JadwalDetail() {
   const schedule = schedules.find((s) => s.id === id);
   const { data: sessions = [], isLoading } = useQuery(scheduleSessionsQuery(id));
   const { data: trainers = [] } = useQuery(trainersQuery);
+  const appSettings = useSettings();
   const { data: history = [] } = useQuery(historyQuery(id));
   const [editing, setEditing] = useState<ScheduleSession | null>(null);
   const [newTrainerId, setNewTrainerId] = useState<string>("");
@@ -184,7 +186,7 @@ function JadwalDetail() {
                               <TableCell>
                                 {s.trainer_name ? (
                                   <span className="inline-flex items-center gap-2">
-                                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{s.trainer_name.charAt(0)}</span>
+                                    <TrainerAvatar id={s.trainer_id} name={s.trainer_name} size={28} />
                                     {s.trainer_name}
                                   </span>
                                 ) : (
@@ -223,7 +225,7 @@ function JadwalDetail() {
                 <div className="flex items-center justify-between gap-8">
                   <div>
                     <div className="mb-3 flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-foreground text-sm font-bold text-primary-deep">TP</span>
+                      {appSettings?.logo_url ? <img src={appSettings.logo_url} alt="Logo" className="h-10 w-10 object-contain" /> : <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-foreground text-sm font-bold text-primary-deep">TP</span>}
                       <div>
                         <p className="text-lg font-bold">TrainPlan</p>
                         <p className="text-xs text-primary-foreground/80">Training Scheduler K3 / HSE</p>
@@ -265,7 +267,7 @@ function JadwalDetail() {
                               <td className="px-4 py-3 font-semibold">{s.material_name}</td>
                               <td className="px-4 py-3">
                                 <span className="inline-flex items-center gap-2">
-                                  {s.trainer_name && <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{s.trainer_name.charAt(0)}</span>}
+                                  {s.trainer_name && <TrainerAvatar id={s.trainer_id} name={s.trainer_name} size={26} />}
                                   <span>{s.trainer_name ?? "Belum ditentukan"}</span>
                                 </span>
                               </td>
@@ -331,7 +333,7 @@ function JadwalDetail() {
                 <SelectContent>
                   {trainers.filter((t) => t.id !== editing?.trainer_id).map((t) => (
                     <SelectItem key={t.id} value={t.id}>
-                      <span className="flex items-center gap-2">{t.name} <StatusBadge status={t.status} /></span>
+                      <span className="flex items-center gap-2"><TrainerAvatar id={t.id} name={t.name} size={22} />{t.name} <StatusBadge status={t.status} /></span>
                     </SelectItem>
                   ))}
                 </SelectContent>

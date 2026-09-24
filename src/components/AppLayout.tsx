@@ -8,11 +8,13 @@ import {
   FileText,
   Menu,
   ShieldCheck,
+  Palette,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ThemeApplier, useSettings } from "@/lib/appearance";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -21,6 +23,7 @@ const NAV = [
   { to: "/jadwal", label: "Jadwal", icon: CalendarDays },
   { to: "/grafik", label: "Grafik Kinerja Trainer", icon: BarChart3 },
   { to: "/laporan", label: "Laporan", icon: FileText },
+  { to: "/pengaturan", label: "Pengaturan Tampilan", icon: Palette },
 ] as const;
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
@@ -50,12 +53,21 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+export function AppLogo({ className }: { className?: string }) {
+  const s = useSettings();
+  if (s?.logo_url)
+    return <img src={s.logo_url} alt="Logo" className={cn("h-10 w-10 shrink-0 object-contain", className)} />;
+  return (
+    <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-md", className)}>
+      <ShieldCheck className="h-5 w-5" />
+    </div>
+  );
+}
+
 function Brand() {
   return (
     <div className="flex items-center gap-3 px-5 py-6">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-md">
-        <ShieldCheck className="h-5 w-5" />
-      </div>
+      <AppLogo />
       <div>
         <div className="text-base font-bold leading-tight text-sidebar-primary-foreground">TrainPlan</div>
         <div className="text-[11px] tracking-wide text-sidebar-foreground/80">Training Scheduler K3/HSE</div>
@@ -68,6 +80,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-screen">
+      <ThemeApplier />
       <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border md:flex">
         <Brand />
         <NavItems />
@@ -81,6 +94,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Buka menu">
             <Menu className="h-5 w-5" />
           </Button>
+          <AppLogo className="h-8 w-8" />
           <span className="font-bold text-primary">TrainPlan</span>
         </header>
         <Sheet open={open} onOpenChange={setOpen}>

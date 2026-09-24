@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/AppLayout";
 import { GenerateScheduleDialog } from "@/components/GenerateScheduleDialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { allSessionsQuery, schedulesQuery, trainersQuery, formatDate } from "@/lib/queries";
+import { TrainerAvatar, useSettings } from "@/lib/appearance";
 import bannerAsset from "@/assets/training-banner.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
@@ -43,6 +44,7 @@ function Dashboard() {
   const { data: trainers = [] } = useQuery(trainersQuery);
   const { data: schedules = [] } = useQuery(schedulesQuery);
   const { data: sessions = [] } = useQuery(allSessionsQuery);
+  const settings = useSettings();
 
   const today = new Date().toISOString().slice(0, 10);
   const todaySessions = sessions.filter((s) => s.session_date === today && s.trainer_id);
@@ -66,7 +68,7 @@ function Dashboard() {
       <div
         className="relative mb-6 flex flex-col gap-5 overflow-hidden rounded-2xl p-6 text-primary-foreground shadow-lg md:flex-row md:items-center md:justify-between md:p-8"
         style={{
-          backgroundImage: `linear-gradient(105deg, color-mix(in oklab, var(--primary) 96%, transparent) 0%, color-mix(in oklab, var(--primary) 82%, transparent) 45%, color-mix(in oklab, var(--primary) 55%, transparent) 100%), linear-gradient(180deg, color-mix(in oklab, var(--foreground) 30%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)), url("${bannerAsset.url}")`,
+          backgroundImage: `linear-gradient(105deg, color-mix(in oklab, var(--primary) 96%, transparent) 0%, color-mix(in oklab, var(--primary) 82%, transparent) 45%, color-mix(in oklab, var(--primary) 55%, transparent) 100%), linear-gradient(180deg, color-mix(in oklab, var(--foreground) 30%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)), url("${settings?.cover_url ?? bannerAsset.url}")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -104,9 +106,7 @@ function Dashboard() {
           <CardContent>
             {top && top.count > 0 ? (
               <div className="rounded-xl bg-primary-soft p-5 text-center">
-                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
-                  {top.name.charAt(0)}
-                </div>
+                <TrainerAvatar name={top.name} size={56} className="mx-auto mb-3" />
                 <div className="text-lg font-bold">{top.name}</div>
                 <div className="text-sm text-muted-foreground">{top.count} sesi</div>
                 <div className="mt-2"><StatusBadge status={top.status} /></div>
@@ -123,7 +123,7 @@ function Dashboard() {
             {perTrainer.map((t) => (
               <div key={t.id}>
                 <div className="mb-1 flex justify-between text-sm">
-                  <span className="font-medium">{t.name}</span>
+                  <span className="flex items-center gap-2 font-medium"><TrainerAvatar name={t.name} size={28} />{t.name}</span>
                   <span className="text-muted-foreground">{t.count} sesi</span>
                 </div>
                 <Progress value={(t.count / max) * 100} className="h-2" />
@@ -153,7 +153,7 @@ function Dashboard() {
             <div className="grid grid-cols-2 gap-2 pt-1">
               {trainers.filter((t) => t.status !== "Aktif").map((t) => (
                 <div key={t.id} className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs">
-                  <span className="truncate">{t.name}</span>
+                  <TrainerAvatar name={t.name} size={22} /><span className="truncate">{t.name}</span>
                   <StatusBadge status={t.status} />
                 </div>
               ))}
