@@ -75,24 +75,82 @@ function buildRoles(materials: Material[], classCount: number): Role[] {
  * - candidates are ranked by total load, then by "did not teach this material yesterday", then rotation order
  * - time conflicts within the same day are never allowed
  */
+export const HSE_NAME = "HSE Compliance";
+export const isHse = (t: { name: string }) => t.name.trim().toLowerCase() === HSE_NAME.toLowerCase();
+export const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+/** Build the list of training dates, skipping weekdays not selected (0 = Minggu). */
+export function buildTrainingDates(startDate: string, days: number, weekdays: number[]) {
+  const out: string[] = [];
+  if (!weekdays.length) return out;
+  let i = 0;
+  while (out.length < days && i < 400) {
+    const d = addDays(startDate, i++);
+    if (weekdays.includes(new Date(d + "T00:00:00").getDay())) out.push(d);
+  }
+  return out;
+}
+
+export interface HistoryRow {
+  session_date: string;
+  trainer_id: string | null;
+  role_key: string;
+}
+
 export function generateSchedule(opts: {
   startDate: string;
   days: number;
   classCount: number;
   trainers: Trainer[];
   materials: Material[];
+  weekdays?: number[];
+  history?: HistoryRow[];
 }): GeneratedSession[] {
-  const active = opts.trainers.filter((t) => t.status === "Aktif");
+  const allActive = opts.trainers.filter((t) => t.status === "Aktif");
+  const active = allActive.filter((t) => !isHse(t));
+  const hse = allActive.find(isHse) ?? null;
   const roles = buildRoles(opts.materials, opts.classCount);
   const load = new Map<string, number>();
   const lastRole = new Map<string, string>();
+  const heavyCount = new Map<string, Map<string, number>>();
+  const dates = buildTrainingDates(opts.startDate, opts.days, opts.weekdays ?? [0, 1, 2, 3, 4, 5, 6]);
+
+  // Seed from previous schedules' history (sorted by date asc)
+  const hist = [...(opts.history ?? [])].sort((a, b) => a.session_date.localeCompare(b.session_date));
+  const lastDate = new Map<string, string>();
+  for (const h of hist) {
+    if (!h.trainer_id) continue;
+    load.set(h.trainer_id, (load.get(h.trainer_id) ?? 0) + 1);
+    if (lastDate.get(h.trainer_id) !== h.session_date) {
+      lastDate.set(h.trainer_id, h.session_date);
+      lastRole.set(h.trainer_id, h.role_key);
+    } else if (HEAVY_ROLES.includes(h.role_key)) {
+      lastRole.set(h.trainer_id, h.role_key);
+    }
+    if (HEAVY_ROLES.includes(h.role_key)) {
+      const m = heavyCount.get(h.trainer_id) ?? new Map();
+      m.set(h.role_key, (m.get(h.role_key) ?? 0) + 1);
+      heavyCount.set(h.trainer_id, m);
+    }
+  }
+  // Per-trainer set of all roles held on their last training day
+  const lastRoles = new Map<string, Set<string>>();
+  for (const h of hist) {
+    if (h.trainer_id && lastDate.get(h.trainer_id) === h.session_date) {
+      const s = lastRoles.get(h.trainer_id) ?? new Set();
+      s.add(h.role_key);
+      lastRoles.set(h.trainer_id, s);
+    }
+  }
   const out: GeneratedSession[] = [];
   let sort = 0;
+  const rotationOffset = hist.length ? new Set(hist.map((h) => h.session_date)).size : 0;
 
-  for (let day = 0; day < opts.days; day++) {
-    const date = addDays(opts.startDate, day);
+  for (let day = 0; day < dates.length; day++) {
+    const date = dates[day]!;
+    const isSunday = new Date(date + "T00:00:00").getDay() === 0;
     const n = active.length;
-    const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day) % n]!) : [];
+    const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day + rotationOffset) % n]!) : [];
     const busy = new Map<string, Material[]>();
     const siangTrainers = new Set<string>();
     const pagiTrainers = new Set<string>();
