@@ -133,6 +133,42 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
               ))}
             </RadioGroup>
           </div>
+          <div className="space-y-2">
+            <Label>Hari Training</Label>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+                const on = weekdays.includes(d);
+                return (
+                  <Button key={d} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => toggleDay(d)}>
+                    {WEEKDAYS[d]}
+                  </Button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Hari yang tidak dipilih dilewati. Minggu siang diisi trainer HSE Compliance.
+            </p>
+          </div>
+          {weekdays.includes(4) && (
+            <div className="space-y-2">
+              <Label>Ada Jadwal Hari Kamis?</Label>
+              <RadioGroup value={thursday} onValueChange={setThursday} className="grid grid-cols-2 gap-3">
+                {[
+                  ["ya", "Ya, buat jadwal Kamis"],
+                  ["tidak", "Tidak ada jadwal Kamis"],
+                ].map(([v, l]) => (
+                  <Label
+                    key={v}
+                    htmlFor={`kamis-${v}`}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 has-[button[data-state=checked]]:border-primary has-[button[data-state=checked]]:bg-primary-soft"
+                  >
+                    <RadioGroupItem id={`kamis-${v}`} value={v!} />
+                    <span className="text-sm font-medium">{l}</span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </div>
+          )}
           <Button type="submit" className="w-full" disabled={mutation.isPending}>
             {mutation.isPending ? "Membuat jadwal…" : "Generate Jadwal"}
           </Button>
