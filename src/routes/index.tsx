@@ -66,7 +66,7 @@ function Dashboard() {
       <div
         className="relative mb-6 flex flex-col gap-5 overflow-hidden rounded-2xl p-6 text-primary-foreground shadow-lg md:flex-row md:items-center md:justify-between md:p-8"
         style={{
-          backgroundImage: `linear-gradient(105deg, color-mix(in oklab, var(--primary) 96%, transparent) 0%, color-mix(in oklab, var(--primary) 82%, transparent) 45%, color-mix(in oklab, var(--primary) 55%, transparent) 100%), linear-gradient(180deg, color-mix(in oklab, var(--foreground) 30%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)), url("${bannerAsset.url}")`,
+          backgroundImage: `linear-gradient(105deg, color-mix(in oklab, var(--primary) 96%, transparent) 0%, color-mix(in oklab, var(--primary) 82%, transparent) 45%, color-mix(in oklab, var(--primary) 55%, transparent) 100%), linear-gradient(180deg, color-mix(in oklab, var(--foreground) 30%, transparent), color-mix(in oklab, var(--foreground) 45%, transparent)), url("${settings?.cover_url ?? bannerAsset.url}")`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}

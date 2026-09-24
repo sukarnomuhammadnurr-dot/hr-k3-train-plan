@@ -19,6 +19,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { allSessionsQuery, trainersQuery } from "@/lib/queries";
 import { TRAINER_STATUSES, type Trainer } from "@/lib/types";
+import { Avatar, fileToDataUrl } from "@/lib/appearance";
 
 export const Route = createFileRoute("/trainer")({
   head: () => ({
@@ -42,11 +43,11 @@ function TrainerPage() {
     mutationFn: async (t: Partial<Trainer>) => {
       if (!t.name?.trim()) throw new Error("Nama trainer wajib diisi");
       if (t.id) {
-        const { error } = await supabase.from("trainers").update({ name: t.name.trim(), status: t.status ?? "Aktif" }).eq("id", t.id);
+        const { error } = await supabase.from("trainers").update({ name: t.name.trim(), status: t.status ?? "Aktif", photo_url: t.photo_url ?? null }).eq("id", t.id);
         if (error) throw error;
         await supabase.from("schedule_sessions").update({ trainer_name: t.name.trim() }).eq("trainer_id", t.id);
       } else {
-        const { error } = await supabase.from("trainers").insert({ name: t.name.trim(), status: t.status ?? "Aktif" });
+        const { error } = await supabase.from("trainers").insert({ name: t.name.trim(), status: t.status ?? "Aktif", photo_url: t.photo_url ?? null });
         if (error) throw error;
       }
     },
@@ -100,7 +101,7 @@ function TrainerPage() {
                 <TableCell className="text-muted-foreground">{i + 1}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary">{t.name.charAt(0)}</div>
+                    <Avatar name={t.name} photo={t.photo_url} size={44} />
                     <span className="font-medium">{t.name}</span>
                   </div>
                 </TableCell>
@@ -139,6 +140,30 @@ function TrainerPage() {
             <div className="space-y-1.5">
               <Label htmlFor="name">Nama</Label>
               <Input id="name" value={editing?.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} autoFocus />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Foto Trainer</Label>
+              <div className="flex items-center gap-4">
+                <Avatar name={editing?.name || "?"} photo={editing?.photo_url} size={64} />
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" asChild>
+                    <label className="cursor-pointer">
+                      {editing?.photo_url ? "Ganti Foto" : "Upload Foto"}
+                      <input type="file" accept=".jpg,.jpeg,.png" hidden onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!f) return;
+                        if (!["image/jpeg", "image/png"].includes(f.type)) return toast.error("Format harus JPG atau PNG");
+                        const url = await fileToDataUrl(f, 256);
+                        setEditing((prev) => ({ ...prev, photo_url: url }));
+                      }} />
+                    </label>
+                  </Button>
+                  {editing?.photo_url && (
+                    <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setEditing({ ...editing, photo_url: null })}>Hapus Foto</Button>
+                  )}
+                </div>
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label>Status</Label>

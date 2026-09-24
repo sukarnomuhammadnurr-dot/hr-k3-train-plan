@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as GrafikRouteImport } from './routes/grafik'
 import { Route as LaporanRouteImport } from './routes/laporan'
+import { Route as PengaturanRouteImport } from './routes/pengaturan'
 import { Route as ProgramRouteImport } from './routes/program'
 import { Route as TrainerRouteImport } from './routes/trainer'
 import { Route as JadwalIndexRouteImport } from './routes/jadwal.index'
@@ -30,6 +31,11 @@ const GrafikRoute = GrafikRouteImport.update({
 const LaporanRoute = LaporanRouteImport.update({
   id: '/laporan',
   path: '/laporan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanRoute = PengaturanRouteImport.update({
+  id: '/pengaturan',
+  path: '/pengaturan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgramRoute = ProgramRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/grafik': typeof GrafikRoute
   '/laporan': typeof LaporanRoute
+  '/pengaturan': typeof PengaturanRoute
   '/program': typeof ProgramRoute
   '/trainer': typeof TrainerRoute
   '/jadwal/$id': typeof JadwalIdRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/grafik': typeof GrafikRoute
   '/laporan': typeof LaporanRoute
+  '/pengaturan': typeof PengaturanRoute
   '/program': typeof ProgramRoute
   '/trainer': typeof TrainerRoute
   '/jadwal/$id': typeof JadwalIdRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/grafik': typeof GrafikRoute
   '/laporan': typeof LaporanRoute
+  '/pengaturan': typeof PengaturanRoute
   '/program': typeof ProgramRoute
   '/trainer': typeof TrainerRoute
   '/jadwal/$id': typeof JadwalIdRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/grafik'
     | '/laporan'
+    | '/pengaturan'
     | '/program'
     | '/trainer'
     | '/jadwal/$id'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/grafik'
     | '/laporan'
+    | '/pengaturan'
     | '/program'
     | '/trainer'
     | '/jadwal/$id'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/grafik'
     | '/laporan'
+    | '/pengaturan'
     | '/program'
     | '/trainer'
     | '/jadwal/$id'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GrafikRoute: typeof GrafikRoute
   LaporanRoute: typeof LaporanRoute
+  PengaturanRoute: typeof PengaturanRoute
   ProgramRoute: typeof ProgramRoute
   TrainerRoute: typeof TrainerRoute
   JadwalIdRoute: typeof JadwalIdRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/laporan'
       fullPath: '/laporan'
       preLoaderRoute: typeof LaporanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan': {
+      id: '/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/pengaturan'
+      preLoaderRoute: typeof PengaturanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/program': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GrafikRoute: GrafikRoute,
   LaporanRoute: LaporanRoute,
+  PengaturanRoute: PengaturanRoute,
   ProgramRoute: ProgramRoute,
   TrainerRoute: TrainerRoute,
   JadwalIdRoute: JadwalIdRoute,
