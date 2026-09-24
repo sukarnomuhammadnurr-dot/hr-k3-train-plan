@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Download, Medal } from "lucide-react";
 import { toast } from "sonner";
+import { TrainerAvatar } from "@/lib/appearance";
 import { PageHeader } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -171,7 +172,7 @@ function GrafikPage() {
             {ranking.map((r, i) => (
               <div key={r.name} className={`flex items-center gap-3 rounded-lg p-2.5 ${i === 0 ? "bg-primary-soft" : "bg-muted/60"}`}>
                 <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${i === 0 ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground"}`}>{i + 1}</span>
-                <span className="flex-1 font-medium">{r.name}</span>
+                <TrainerAvatar name={r.name} size={40} /><span className="flex-1 font-medium">{r.name}</span>
                 <span className="text-sm font-semibold">{r.sesi} sesi</span>
               </div>
             ))}

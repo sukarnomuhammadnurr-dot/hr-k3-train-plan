@@ -37,6 +37,7 @@ function JadwalDetail() {
   const schedule = schedules.find((s) => s.id === id);
   const { data: sessions = [], isLoading } = useQuery(scheduleSessionsQuery(id));
   const { data: trainers = [] } = useQuery(trainersQuery);
+  const appSettings = useSettings();
   const { data: history = [] } = useQuery(historyQuery(id));
   const [editing, setEditing] = useState<ScheduleSession | null>(null);
   const [newTrainerId, setNewTrainerId] = useState<string>("");
@@ -332,7 +333,7 @@ function JadwalDetail() {
                 <SelectContent>
                   {trainers.filter((t) => t.id !== editing?.trainer_id).map((t) => (
                     <SelectItem key={t.id} value={t.id}>
-                      <span className="flex items-center gap-2">{t.name} <StatusBadge status={t.status} /></span>
+                      <span className="flex items-center gap-2"><TrainerAvatar id={t.id} name={t.name} size={22} />{t.name} <StatusBadge status={t.status} /></span>
                     </SelectItem>
                   ))}
                 </SelectContent>

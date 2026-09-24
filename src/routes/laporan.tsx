@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FileSpreadsheet, FileText, Printer } from "lucide-react";
+import { TrainerAvatar } from "@/lib/appearance";
 import { PageHeader } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ function LaporanPage() {
             <TableBody>
               {recap.map((r) => (
                 <TableRow key={r.name}>
-                  <TableCell className="font-medium">{r.name}</TableCell>
+                  <TableCell className="font-medium"><span className="flex items-center gap-3"><TrainerAvatar name={r.name} size={40} />{r.name}</span></TableCell>
                   <TableCell>{r.status}</TableCell>
                   <TableCell className="font-semibold">{r.total}</TableCell>
                   <TableCell>{r.days}</TableCell>
