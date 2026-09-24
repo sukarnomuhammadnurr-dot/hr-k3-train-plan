@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { materialsQuery, trainersQuery } from "@/lib/queries";
-import { generateSchedule } from "@/lib/scheduler";
+import { addDays, generateSchedule, isHse, WEEKDAYS } from "@/lib/scheduler";
 
 export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
   const [open, setOpen] = useState(false);
