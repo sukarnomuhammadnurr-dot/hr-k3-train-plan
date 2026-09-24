@@ -156,6 +156,7 @@ export function generateSchedule(opts: {
     const pagiTrainers = new Set<string>();
     const rolesToday = new Map<string, number>();
     const todayRoles = new Map<string, string[]>();
+    const classOf = new Map<string, string>();
 
     const repeated = (id: string, key: string) => (lastRoles.get(id)?.has(key) ? 1 : 0);
     const heavy = (id: string, key: string) =>
@@ -169,6 +170,9 @@ export function generateSchedule(opts: {
           return !role.materials.some((m) => b.some((x) => overlaps(x, m)));
         })
         .filter(({ t }) => {
+          // Trainer tetap di satu jalur kelas selama satu hari
+          const cls = classOf.get(t.id);
+          if (cls && cls !== role.classLabel) return false;
           const rs = todayRoles.get(t.id) ?? [];
           if (rs.includes(role.key)) return false;
           return !rs.some((r) => isIncompatible(r, role.key));
@@ -223,6 +227,7 @@ export function generateSchedule(opts: {
         }
         if (t !== hse) {
           busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
+          classOf.set(t.id, role.classLabel);
           if (role.period === "siang") siangTrainers.add(t.id);
           else pagiTrainers.add(t.id);
           rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
