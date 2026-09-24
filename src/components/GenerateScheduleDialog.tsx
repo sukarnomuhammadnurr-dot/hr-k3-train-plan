@@ -25,23 +25,40 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [days, setDays] = useState(5);
   const [classCount, setClassCount] = useState("1");
+  const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0]);
+  const [thursday, setThursday] = useState("ya");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: trainers } = useQuery(trainersQuery);
   const { data: materials } = useQuery(materialsQuery);
-  const activeCount = trainers?.filter((t) => t.status === "Aktif").length ?? 0;
+  const activeCount = trainers?.filter((t) => t.status === "Aktif" && !isHse(t)).length ?? 0;
+  const effectiveDays = weekdays.filter((d) => d !== 4 || thursday === "ya");
+  const toggleDay = (d: number) =>
+    setWeekdays((w) => (w.includes(d) ? w.filter((x) => x !== d) : [...w, d]));
 
   const mutation = useMutation({
     mutationFn: async () => {
       if (!trainers || !materials) throw new Error("Data belum siap");
       if (activeCount < 2) throw new Error("Minimal 2 trainer aktif diperlukan");
+      if (!effectiveDays.length) throw new Error("Pilih minimal satu hari training");
+      const { data: history, error: he } = await supabase
+        .from("schedule_sessions")
+        .select("session_date, trainer_id, role_key")
+        .lt("session_date", startDate)
+        .gte("session_date", addDays(startDate, -60))
+        .order("session_date")
+        .limit(5000);
+      if (he) throw he;
       const sessions = generateSchedule({
         startDate,
         days,
         classCount: Number(classCount),
         trainers,
         materials,
+        weekdays: effectiveDays,
+        history: history ?? [],
       });
+      if (!sessions.length) throw new Error("Tidak ada hari training yang bisa dibuat");
       const { data: schedule, error } = await supabase
         .from("schedules")
         .insert({ title: title || `Jadwal ${startDate}`, start_date: startDate, days, class_count: Number(classCount) })
