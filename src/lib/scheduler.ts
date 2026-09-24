@@ -157,6 +157,10 @@ export function generateSchedule(opts: {
     const rolesToday = new Map<string, number>();
     const todayRoles = new Map<string, string[]>();
 
+    const repeated = (id: string, key: string) => (lastRoles.get(id)?.has(key) ? 1 : 0);
+    const heavy = (id: string, key: string) =>
+      HEAVY_ROLES.includes(key) ? heavyCount.get(id)?.get(key) ?? 0 : 0;
+
     const pick = (role: Role) => {
       const candidates = rotated
         .map((t, idx) => ({ t, idx }))
@@ -166,14 +170,15 @@ export function generateSchedule(opts: {
         })
         .filter(({ t }) => {
           const rs = todayRoles.get(t.id) ?? [];
-          // A trainer should not hold the same role in two classes on the same day
           if (rs.includes(role.key)) return false;
-          // Materi utama tidak boleh digabung dalam satu hari (mis. K3 Umum + Alat Berat)
           return !rs.some((r) => isIncompatible(r, role.key));
         })
         .sort((a, b) => {
+          // 1. Hindari materi yang sama dengan hari training sebelumnya (histori)
+          const ya = repeated(a.t.id, role.key);
+          const yb = repeated(b.t.id, role.key);
+          if (ya !== yb) return ya - yb;
           if (role.period === "pagi") {
-            // afternoon trainers must receive exactly one morning role first
             const sa = siangTrainers.has(a.t.id) && !pagiTrainers.has(a.t.id) ? 0 : 1;
             const sb = siangTrainers.has(b.t.id) && !pagiTrainers.has(b.t.id) ? 0 : 1;
             if (sa !== sb) return sa - sb;
@@ -181,28 +186,48 @@ export function generateSchedule(opts: {
           const ra = rolesToday.get(a.t.id) ?? 0;
           const rb = rolesToday.get(b.t.id) ?? 0;
           if (ra !== rb) return ra - rb;
-          const ya = lastRole.get(a.t.id) === role.key ? 1 : 0;
-          const yb = lastRole.get(b.t.id) === role.key ? 1 : 0;
-          if (ya !== yb) return ya - yb;
+          // 2. Hindari materi berat yang sama terus-menerus
+          const ha = heavy(a.t.id, role.key);
+          const hb = heavy(b.t.id, role.key);
+          if (ha !== hb) return ha - hb;
+          // 3. Seimbangkan jumlah sesi
           const la = load.get(a.t.id) ?? 0;
           const lb = load.get(b.t.id) ?? 0;
           if (la !== lb) return la - lb;
+          // 4. Round robin
           return a.idx - b.idx;
         });
       return candidates[0]?.t ?? null;
     };
 
-    const nextLastRole = new Map<string, string>();
+    // Minggu siang → HSE Compliance mengisi satu sesi siang (Alat Berat atau Ketinggian)
+    let hseRole: Role | null = null;
+    if (isSunday && hse) {
+      const siangRoles = roles.filter((r) => r.period === "siang");
+      hseRole =
+        siangRoles.find((r) => !(lastRoles.get(hse.id)?.has(r.key))) ?? siangRoles[0] ?? null;
+    }
+
+    const todayAssign = new Map<string, Set<string>>();
     for (const role of roles) {
-      const t = pick(role);
+      const t = role === hseRole ? hse : pick(role);
       if (t) {
-        busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
         load.set(t.id, (load.get(t.id) ?? 0) + role.materials.length);
-        if (role.period === "siang") siangTrainers.add(t.id);
-        else pagiTrainers.add(t.id);
-        rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
-        todayRoles.set(t.id, [...(todayRoles.get(t.id) ?? []), role.key]);
-        nextLastRole.set(t.id, role.key);
+        const set = todayAssign.get(t.id) ?? new Set<string>();
+        set.add(role.key);
+        todayAssign.set(t.id, set);
+        if (HEAVY_ROLES.includes(role.key)) {
+          const m = heavyCount.get(t.id) ?? new Map<string, number>();
+          m.set(role.key, (m.get(role.key) ?? 0) + 1);
+          heavyCount.set(t.id, m);
+        }
+        if (t !== hse) {
+          busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
+          if (role.period === "siang") siangTrainers.add(t.id);
+          else pagiTrainers.add(t.id);
+          rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
+          todayRoles.set(t.id, [...(todayRoles.get(t.id) ?? []), role.key]);
+        }
       }
       for (const m of role.materials) {
         out.push({
@@ -220,7 +245,7 @@ export function generateSchedule(opts: {
         });
       }
     }
-    nextLastRole.forEach((v, k) => lastRole.set(k, v));
+    todayAssign.forEach((v, k) => lastRoles.set(k, v));
   }
   return out
     .sort(
