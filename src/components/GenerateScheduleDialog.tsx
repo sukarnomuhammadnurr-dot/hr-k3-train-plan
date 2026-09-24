@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { materialsQuery, trainersQuery } from "@/lib/queries";
-import { generateSchedule } from "@/lib/scheduler";
+import { addDays, generateSchedule, isHse, WEEKDAYS } from "@/lib/scheduler";
 
 export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -25,23 +25,40 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [days, setDays] = useState(5);
   const [classCount, setClassCount] = useState("1");
+  const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0]);
+  const [thursday, setThursday] = useState("ya");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: trainers } = useQuery(trainersQuery);
   const { data: materials } = useQuery(materialsQuery);
-  const activeCount = trainers?.filter((t) => t.status === "Aktif").length ?? 0;
+  const activeCount = trainers?.filter((t) => t.status === "Aktif" && !isHse(t)).length ?? 0;
+  const effectiveDays = weekdays.filter((d) => d !== 4 || thursday === "ya");
+  const toggleDay = (d: number) =>
+    setWeekdays((w) => (w.includes(d) ? w.filter((x) => x !== d) : [...w, d]));
 
   const mutation = useMutation({
     mutationFn: async () => {
       if (!trainers || !materials) throw new Error("Data belum siap");
       if (activeCount < 2) throw new Error("Minimal 2 trainer aktif diperlukan");
+      if (!effectiveDays.length) throw new Error("Pilih minimal satu hari training");
+      const { data: history, error: he } = await supabase
+        .from("schedule_sessions")
+        .select("session_date, trainer_id, role_key")
+        .lt("session_date", startDate)
+        .gte("session_date", addDays(startDate, -60))
+        .order("session_date")
+        .limit(5000);
+      if (he) throw he;
       const sessions = generateSchedule({
         startDate,
         days,
         classCount: Number(classCount),
         trainers,
         materials,
+        weekdays: effectiveDays,
+        history: history ?? [],
       });
+      if (!sessions.length) throw new Error("Tidak ada hari training yang bisa dibuat");
       const { data: schedule, error } = await supabase
         .from("schedules")
         .insert({ title: title || `Jadwal ${startDate}`, start_date: startDate, days, class_count: Number(classCount) })
@@ -116,6 +133,42 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
               ))}
             </RadioGroup>
           </div>
+          <div className="space-y-2">
+            <Label>Hari Training</Label>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => {
+                const on = weekdays.includes(d);
+                return (
+                  <Button key={d} type="button" size="sm" variant={on ? "default" : "outline"} onClick={() => toggleDay(d)}>
+                    {WEEKDAYS[d]}
+                  </Button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Hari yang tidak dipilih dilewati. Minggu siang diisi trainer HSE Compliance.
+            </p>
+          </div>
+          {weekdays.includes(4) && (
+            <div className="space-y-2">
+              <Label>Ada Jadwal Hari Kamis?</Label>
+              <RadioGroup value={thursday} onValueChange={setThursday} className="grid grid-cols-2 gap-3">
+                {[
+                  ["ya", "Ya, buat jadwal Kamis"],
+                  ["tidak", "Tidak ada jadwal Kamis"],
+                ].map(([v, l]) => (
+                  <Label
+                    key={v}
+                    htmlFor={`kamis-${v}`}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 has-[button[data-state=checked]]:border-primary has-[button[data-state=checked]]:bg-primary-soft"
+                  >
+                    <RadioGroupItem id={`kamis-${v}`} value={v!} />
+                    <span className="text-sm font-medium">{l}</span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </div>
+          )}
           <Button type="submit" className="w-full" disabled={mutation.isPending}>
             {mutation.isPending ? "Membuat jadwal…" : "Generate Jadwal"}
           </Button>

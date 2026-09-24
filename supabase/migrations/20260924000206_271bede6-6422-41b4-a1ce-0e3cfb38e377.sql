@@ -1,0 +1,1 @@
+INSERT INTO public.trainers (name, status) SELECT 'HSE Compliance', 'Aktif' WHERE NOT EXISTS (SELECT 1 FROM public.trainers WHERE name = 'HSE Compliance');

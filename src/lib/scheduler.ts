@@ -75,29 +75,91 @@ function buildRoles(materials: Material[], classCount: number): Role[] {
  * - candidates are ranked by total load, then by "did not teach this material yesterday", then rotation order
  * - time conflicts within the same day are never allowed
  */
+export const HSE_NAME = "HSE Compliance";
+export const isHse = (t: { name: string }) => t.name.trim().toLowerCase() === HSE_NAME.toLowerCase();
+export const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+/** Build the list of training dates, skipping weekdays not selected (0 = Minggu). */
+export function buildTrainingDates(startDate: string, days: number, weekdays: number[]) {
+  const out: string[] = [];
+  if (!weekdays.length) return out;
+  let i = 0;
+  while (out.length < days && i < 400) {
+    const d = addDays(startDate, i++);
+    if (weekdays.includes(new Date(d + "T00:00:00").getDay())) out.push(d);
+  }
+  return out;
+}
+
+export interface HistoryRow {
+  session_date: string;
+  trainer_id: string | null;
+  role_key: string;
+}
+
 export function generateSchedule(opts: {
   startDate: string;
   days: number;
   classCount: number;
   trainers: Trainer[];
   materials: Material[];
+  weekdays?: number[];
+  history?: HistoryRow[];
 }): GeneratedSession[] {
-  const active = opts.trainers.filter((t) => t.status === "Aktif");
+  const allActive = opts.trainers.filter((t) => t.status === "Aktif");
+  const active = allActive.filter((t) => !isHse(t));
+  const hse = allActive.find(isHse) ?? null;
   const roles = buildRoles(opts.materials, opts.classCount);
   const load = new Map<string, number>();
   const lastRole = new Map<string, string>();
+  const heavyCount = new Map<string, Map<string, number>>();
+  const dates = buildTrainingDates(opts.startDate, opts.days, opts.weekdays ?? [0, 1, 2, 3, 4, 5, 6]);
+
+  // Seed from previous schedules' history (sorted by date asc)
+  const hist = [...(opts.history ?? [])].sort((a, b) => a.session_date.localeCompare(b.session_date));
+  const lastDate = new Map<string, string>();
+  for (const h of hist) {
+    if (!h.trainer_id) continue;
+    load.set(h.trainer_id, (load.get(h.trainer_id) ?? 0) + 1);
+    if (lastDate.get(h.trainer_id) !== h.session_date) {
+      lastDate.set(h.trainer_id, h.session_date);
+      lastRole.set(h.trainer_id, h.role_key);
+    } else if (HEAVY_ROLES.includes(h.role_key)) {
+      lastRole.set(h.trainer_id, h.role_key);
+    }
+    if (HEAVY_ROLES.includes(h.role_key)) {
+      const m = heavyCount.get(h.trainer_id) ?? new Map();
+      m.set(h.role_key, (m.get(h.role_key) ?? 0) + 1);
+      heavyCount.set(h.trainer_id, m);
+    }
+  }
+  // Per-trainer set of all roles held on their last training day
+  const lastRoles = new Map<string, Set<string>>();
+  for (const h of hist) {
+    if (h.trainer_id && lastDate.get(h.trainer_id) === h.session_date) {
+      const s = lastRoles.get(h.trainer_id) ?? new Set();
+      s.add(h.role_key);
+      lastRoles.set(h.trainer_id, s);
+    }
+  }
   const out: GeneratedSession[] = [];
   let sort = 0;
+  const rotationOffset = hist.length ? new Set(hist.map((h) => h.session_date)).size : 0;
 
-  for (let day = 0; day < opts.days; day++) {
-    const date = addDays(opts.startDate, day);
+  for (let day = 0; day < dates.length; day++) {
+    const date = dates[day]!;
+    const isSunday = new Date(date + "T00:00:00").getDay() === 0;
     const n = active.length;
-    const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day) % n]!) : [];
+    const rotated: Trainer[] = n ? active.map((_, i) => active[(i + day + rotationOffset) % n]!) : [];
     const busy = new Map<string, Material[]>();
     const siangTrainers = new Set<string>();
     const pagiTrainers = new Set<string>();
     const rolesToday = new Map<string, number>();
     const todayRoles = new Map<string, string[]>();
+
+    const repeated = (id: string, key: string) => (lastRoles.get(id)?.has(key) ? 1 : 0);
+    const heavy = (id: string, key: string) =>
+      HEAVY_ROLES.includes(key) ? heavyCount.get(id)?.get(key) ?? 0 : 0;
 
     const pick = (role: Role) => {
       const candidates = rotated
@@ -108,14 +170,15 @@ export function generateSchedule(opts: {
         })
         .filter(({ t }) => {
           const rs = todayRoles.get(t.id) ?? [];
-          // A trainer should not hold the same role in two classes on the same day
           if (rs.includes(role.key)) return false;
-          // Materi utama tidak boleh digabung dalam satu hari (mis. K3 Umum + Alat Berat)
           return !rs.some((r) => isIncompatible(r, role.key));
         })
         .sort((a, b) => {
+          // 1. Hindari materi yang sama dengan hari training sebelumnya (histori)
+          const ya = repeated(a.t.id, role.key);
+          const yb = repeated(b.t.id, role.key);
+          if (ya !== yb) return ya - yb;
           if (role.period === "pagi") {
-            // afternoon trainers must receive exactly one morning role first
             const sa = siangTrainers.has(a.t.id) && !pagiTrainers.has(a.t.id) ? 0 : 1;
             const sb = siangTrainers.has(b.t.id) && !pagiTrainers.has(b.t.id) ? 0 : 1;
             if (sa !== sb) return sa - sb;
@@ -123,28 +186,48 @@ export function generateSchedule(opts: {
           const ra = rolesToday.get(a.t.id) ?? 0;
           const rb = rolesToday.get(b.t.id) ?? 0;
           if (ra !== rb) return ra - rb;
-          const ya = lastRole.get(a.t.id) === role.key ? 1 : 0;
-          const yb = lastRole.get(b.t.id) === role.key ? 1 : 0;
-          if (ya !== yb) return ya - yb;
+          // 2. Hindari materi berat yang sama terus-menerus
+          const ha = heavy(a.t.id, role.key);
+          const hb = heavy(b.t.id, role.key);
+          if (ha !== hb) return ha - hb;
+          // 3. Seimbangkan jumlah sesi
           const la = load.get(a.t.id) ?? 0;
           const lb = load.get(b.t.id) ?? 0;
           if (la !== lb) return la - lb;
+          // 4. Round robin
           return a.idx - b.idx;
         });
       return candidates[0]?.t ?? null;
     };
 
-    const nextLastRole = new Map<string, string>();
+    // Minggu siang → HSE Compliance mengisi satu sesi siang (Alat Berat atau Ketinggian)
+    let hseRole: Role | null = null;
+    if (isSunday && hse) {
+      const siangRoles = roles.filter((r) => r.period === "siang");
+      hseRole =
+        siangRoles.find((r) => !(lastRoles.get(hse.id)?.has(r.key))) ?? siangRoles[0] ?? null;
+    }
+
+    const todayAssign = new Map<string, Set<string>>();
     for (const role of roles) {
-      const t = pick(role);
+      const t = role === hseRole ? hse : pick(role);
       if (t) {
-        busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
         load.set(t.id, (load.get(t.id) ?? 0) + role.materials.length);
-        if (role.period === "siang") siangTrainers.add(t.id);
-        else pagiTrainers.add(t.id);
-        rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
-        todayRoles.set(t.id, [...(todayRoles.get(t.id) ?? []), role.key]);
-        nextLastRole.set(t.id, role.key);
+        const set = todayAssign.get(t.id) ?? new Set<string>();
+        set.add(role.key);
+        todayAssign.set(t.id, set);
+        if (HEAVY_ROLES.includes(role.key)) {
+          const m = heavyCount.get(t.id) ?? new Map<string, number>();
+          m.set(role.key, (m.get(role.key) ?? 0) + 1);
+          heavyCount.set(t.id, m);
+        }
+        if (t !== hse) {
+          busy.set(t.id, [...(busy.get(t.id) ?? []), ...role.materials]);
+          if (role.period === "siang") siangTrainers.add(t.id);
+          else pagiTrainers.add(t.id);
+          rolesToday.set(t.id, (rolesToday.get(t.id) ?? 0) + 1);
+          todayRoles.set(t.id, [...(todayRoles.get(t.id) ?? []), role.key]);
+        }
       }
       for (const m of role.materials) {
         out.push({
@@ -162,7 +245,7 @@ export function generateSchedule(opts: {
         });
       }
     }
-    nextLastRole.forEach((v, k) => lastRole.set(k, v));
+    todayAssign.forEach((v, k) => lastRoles.set(k, v));
   }
   return out
     .sort(
