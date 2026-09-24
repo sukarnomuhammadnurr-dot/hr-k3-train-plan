@@ -153,7 +153,7 @@ function TrainerPage() {
                         const f = e.target.files?.[0];
                         e.target.value = "";
                         if (!f) return;
-                        if (!["image/jpeg", "image/png"].includes(f.type)) return toast.error("Format harus JPG atau PNG");
+                        if (!["image/jpeg", "image/png"].includes(f.type)) { toast.error("Format harus JPG atau PNG"); return; }
                         const url = await fileToDataUrl(f, 256);
                         setEditing((prev) => ({ ...prev, photo_url: url }));
                       }} />

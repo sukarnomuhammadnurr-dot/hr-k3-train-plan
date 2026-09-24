@@ -56,7 +56,7 @@ export function ThemeApplier() {
   return null;
 }
 
-export function Avatar({ name, photo, size = 40, className }: { name: string; photo?: string | null; size?: number; className?: string }) {
+export function Avatar({ name, photo, size = 40, className }: { name: string; photo?: string | null | undefined; size?: number; className?: string | undefined }) {
   const style = { width: size, height: size, fontSize: Math.max(10, size * 0.4) };
   if (photo)
     return <img src={photo} alt={name} style={style} className={cn("shrink-0 rounded-full object-cover", className)} />;

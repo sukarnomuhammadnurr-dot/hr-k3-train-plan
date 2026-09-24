@@ -106,9 +106,7 @@ function Dashboard() {
           <CardContent>
             {top && top.count > 0 ? (
               <div className="rounded-xl bg-primary-soft p-5 text-center">
-                <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
-                  {top.name.charAt(0)}
-                </div>
+                <TrainerAvatar name={top.name} size={56} className="mx-auto mb-3" />
                 <div className="text-lg font-bold">{top.name}</div>
                 <div className="text-sm text-muted-foreground">{top.count} sesi</div>
                 <div className="mt-2"><StatusBadge status={top.status} /></div>

@@ -52,7 +52,7 @@ function SettingsPage() {
   const onFile = async (f: File | undefined, kind: "logo" | "cover") => {
     if (!f) return;
     const ok = kind === "logo" ? ["image/png", "image/jpeg", "image/svg+xml"] : ["image/png", "image/jpeg"];
-    if (!ok.includes(f.type)) return toast.error("Format file tidak didukung");
+    if (!ok.includes(f.type)) { toast.error("Format file tidak didukung"); return; }
     try {
       const url = kind === "logo" ? await fileToDataUrl(f, 400, true) : await fileToDataUrl(f, 1800);
       save.mutate(kind === "logo" ? { logo_url: url } : { cover_url: url });
