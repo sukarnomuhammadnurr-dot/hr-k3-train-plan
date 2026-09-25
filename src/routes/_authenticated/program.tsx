@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { materialsQuery } from "@/lib/queries";
 import type { Material } from "@/lib/types";
 
-export const Route = createFileRoute("/program")({
+export const Route = createFileRoute("/_authenticated/program")({
   head: () => ({
     meta: [
       { title: "Program Training — TrainPlan" },

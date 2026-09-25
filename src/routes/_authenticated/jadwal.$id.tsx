@@ -18,7 +18,7 @@ import { formatDate, historyQuery, scheduleSessionsQuery, schedulesQuery, traine
 import { exportExcel, exportPdf, exportWebViewPdf } from "@/lib/export";
 import type { ScheduleSession } from "@/lib/types";
 
-export const Route = createFileRoute("/jadwal/$id")({
+export const Route = createFileRoute("/_authenticated/jadwal/$id")({
   head: () => ({
     meta: [
       { title: "Detail Jadwal — TrainPlan" },

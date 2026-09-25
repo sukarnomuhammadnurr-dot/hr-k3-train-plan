@@ -11,7 +11,7 @@ import { allSessionsQuery, schedulesQuery, trainersQuery, formatDate } from "@/l
 import { TrainerAvatar, useSettings } from "@/lib/appearance";
 import bannerAsset from "@/assets/training-banner.jpg.asset.json";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Dashboard — TrainPlan Training Scheduler" },

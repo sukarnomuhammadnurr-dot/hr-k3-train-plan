@@ -21,7 +21,7 @@ import { allSessionsQuery, trainersQuery } from "@/lib/queries";
 import { TRAINER_STATUSES, type Trainer } from "@/lib/types";
 import { Avatar, fileToDataUrl } from "@/lib/appearance";
 
-export const Route = createFileRoute("/trainer")({
+export const Route = createFileRoute("/_authenticated/trainer")({
   head: () => ({
     meta: [
       { title: "Trainer — TrainPlan" },

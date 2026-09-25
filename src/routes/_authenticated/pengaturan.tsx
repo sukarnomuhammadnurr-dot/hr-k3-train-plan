@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fileToDataUrl, settingsQuery } from "@/lib/appearance";
 import bannerAsset from "@/assets/training-banner.jpg.asset.json";
 
-export const Route = createFileRoute("/pengaturan")({
+export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
     meta: [
       { title: "Pengaturan Tampilan — TrainPlan" },

@@ -15,7 +15,7 @@ import { allSessionsQuery, trainersQuery } from "@/lib/queries";
 import { captureNode, downloadPng, exportExcel, exportPdf } from "@/lib/export";
 import { TRAINER_COLORS } from "@/lib/types";
 
-export const Route = createFileRoute("/grafik")({
+export const Route = createFileRoute("/_authenticated/grafik")({
   head: () => ({
     meta: [
       { title: "Grafik Kinerja Trainer — TrainPlan" },
