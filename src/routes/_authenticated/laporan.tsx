@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { allSessionsQuery, formatDate, historyQuery, schedulesQuery, trainersQuery } from "@/lib/queries";
 import { exportExcel, exportPdf } from "@/lib/export";
 
-export const Route = createFileRoute("/laporan")({
+export const Route = createFileRoute("/_authenticated/laporan")({
   head: () => ({
     meta: [
       { title: "Laporan — TrainPlan" },

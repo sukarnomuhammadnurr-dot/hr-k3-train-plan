@@ -1,4 +1,5 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard,
   Users,
@@ -9,12 +10,34 @@ import {
   Menu,
   ShieldCheck,
   Palette,
+  MessageSquareHeart,
+  LogOut,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ThemeApplier, useSettings } from "@/lib/appearance";
+import { useSettings } from "@/lib/appearance";
+import { supabase } from "@/integrations/supabase/client";
+
+function SignOutButton() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await qc.cancelQueries();
+        qc.clear();
+        await supabase.auth.signOut();
+        navigate({ to: "/auth", replace: true });
+      }}
+      className="mx-3 mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+    >
+      <LogOut className="h-4 w-4" /> Keluar
+    </button>
+  );
+}
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -23,6 +46,7 @@ const NAV = [
   { to: "/jadwal", label: "Jadwal", icon: CalendarDays },
   { to: "/grafik", label: "Grafik Kinerja Trainer", icon: BarChart3 },
   { to: "/laporan", label: "Laporan", icon: FileText },
+  { to: "/evaluasi-trainer", label: "Evaluasi Trainer", icon: MessageSquareHeart },
   { to: "/pengaturan", label: "Pengaturan Tampilan", icon: Palette },
 ] as const;
 
@@ -80,10 +104,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-screen">
-      <ThemeApplier />
       <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border md:flex">
         <Brand />
         <NavItems />
+        <SignOutButton />
         <div className="mt-auto px-5 py-5 text-[11px] text-sidebar-foreground/60">
           © 2026 TrainPlan · Sistem Manajemen Training
         </div>
@@ -102,6 +126,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <Brand />
             <NavItems onNavigate={() => setOpen(false)} />
+            <SignOutButton />
           </SheetContent>
         </Sheet>
         <main className="print-area flex-1 p-4 md:p-8">{children}</main>

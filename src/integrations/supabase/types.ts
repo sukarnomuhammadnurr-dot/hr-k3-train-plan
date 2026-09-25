@@ -38,13 +38,59 @@ export type Database = {
         }
         Relationships: []
       }
+      evaluations: {
+        Row: {
+          category: string
+          comment: string | null
+          created_at: string
+          id: string
+          material_name: string | null
+          rating: number | null
+          sentiment: string
+          trainer_id: string | null
+          trainer_name: string
+        }
+        Insert: {
+          category: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          material_name?: string | null
+          rating?: number | null
+          sentiment: string
+          trainer_id?: string | null
+          trainer_name: string
+        }
+        Update: {
+          category?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          material_name?: string | null
+          rating?: number | null
+          sentiment?: string
+          trainer_id?: string | null
+          trainer_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluations_trainer_id_fkey"
+            columns: ["trainer_id"]
+            isOneToOne: false
+            referencedRelation: "trainers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       materials: {
         Row: {
           class_scope: string | null
           created_at: string
           end_time: string
           id: string
+          is_active: boolean
           name: string
+          next_material_id: string | null
           period: string
           role_key: string
           sort_order: number
@@ -55,7 +101,9 @@ export type Database = {
           created_at?: string
           end_time: string
           id?: string
+          is_active?: boolean
           name: string
+          next_material_id?: string | null
           period: string
           role_key: string
           sort_order?: number
@@ -66,13 +114,23 @@ export type Database = {
           created_at?: string
           end_time?: string
           id?: string
+          is_active?: boolean
           name?: string
+          next_material_id?: string | null
           period?: string
           role_key?: string
           sort_order?: number
           start_time?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "materials_next_material_id_fkey"
+            columns: ["next_material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       schedule_sessions: {
         Row: {
@@ -245,15 +303,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -380,6 +462,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

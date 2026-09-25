@@ -45,24 +45,28 @@ export function addDays(dateStr: string, n: number) {
 }
 
 function buildRoles(materials: Material[], classCount: number): Role[] {
-  const pagi = materials.filter((m) => m.period === "pagi");
-  const siang = materials.filter((m) => m.period === "siang");
+  const act = materials.filter((m) => (m as { is_active?: boolean }).is_active !== false);
+  const pagi = act.filter((m) => m.period === "pagi");
+  const siang = act.filter((m) => m.period === "siang");
+  const inClass = (list: Material[], k: string, cls: string) =>
+    list.filter((m) => m.role_key === k && (classCount === 1 || !m.class_scope || m.class_scope === cls));
   const classes = classCount === 2 ? ["A", "B"] : ["A"];
   const roles: Role[] = [];
 
   // Siang roles: each class gets its own afternoon track (or all tracks in single-class mode)
   const siangKeys = [...new Set(siang.map((m) => m.role_key))];
   for (const cls of classes) {
-    const keys = classCount === 2 ? siangKeys.filter((k) => siang.find((m) => m.role_key === k)?.class_scope === cls) : siangKeys;
-    for (const k of keys) {
-      roles.push({ key: k, classLabel: cls, period: "siang", materials: siang.filter((m) => m.role_key === k) });
+    for (const k of siangKeys) {
+      const ms = inClass(siang, k, cls);
+      if (ms.length) roles.push({ key: k, classLabel: cls, period: "siang", materials: ms });
     }
   }
   // Pagi roles: every class gets the same materials
   const pagiKeys = [...new Set(pagi.map((m) => m.role_key))];
   for (const cls of classes) {
     for (const k of pagiKeys) {
-      roles.push({ key: k, classLabel: cls, period: "pagi", materials: pagi.filter((m) => m.role_key === k) });
+      const ms = inClass(pagi, k, cls);
+      if (ms.length) roles.push({ key: k, classLabel: cls, period: "pagi", materials: ms });
     }
   }
   return roles;

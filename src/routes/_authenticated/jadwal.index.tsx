@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { schedulesQuery, formatDate } from "@/lib/queries";
 import { addDays } from "@/lib/scheduler";
 
-export const Route = createFileRoute("/jadwal/")({
+export const Route = createFileRoute("/_authenticated/jadwal/")({
   head: () => ({
     meta: [
       { title: "Jadwal — TrainPlan" },
