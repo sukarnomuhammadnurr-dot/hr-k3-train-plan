@@ -67,8 +67,8 @@ function ProgramPage() {
     });
 
   const save = async () => {
-    if (!form || !form.name.trim()) return toast.error("Nama materi wajib diisi");
-    if (form.start_time >= form.end_time) return toast.error("Jam selesai harus setelah jam mulai");
+    if (!form || !form.name.trim()) { toast.error("Nama materi wajib diisi"); return; }
+    if (form.start_time >= form.end_time) { toast.error("Jam selesai harus setelah jam mulai"); return; }
     setSaving(true);
     try {
       const existing = form.id ? byId.get(form.id) : undefined;

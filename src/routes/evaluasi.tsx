@@ -60,7 +60,7 @@ function EvalPage() {
 
   const submit = async () => {
     const t = trainers.find((x) => x.id === trainerId);
-    if (!t || !category) return toast.error("Pilih trainer dan kategori komentar");
+    if (!t || !category) { toast.error("Pilih trainer dan kategori komentar"); return; }
     setBusy(true);
     const mats = todaySessions.filter((s) => s.trainer_id === t.id).map((s) => s.material_name);
     const { error } = await supabase.from("evaluations").insert({
@@ -73,7 +73,7 @@ function EvalPage() {
       material_name: mats.length ? [...new Set(mats)].join(", ") : null,
     });
     setBusy(false);
-    if (error) return toast.error("Gagal mengirim, coba lagi");
+    if (error) { toast.error("Gagal mengirim, coba lagi"); return; }
     setDone(true);
   };
 
