@@ -1,4 +1,5 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard,
   Users,
@@ -9,12 +10,34 @@ import {
   Menu,
   ShieldCheck,
   Palette,
+  MessageSquareHeart,
+  LogOut,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ThemeApplier, useSettings } from "@/lib/appearance";
+import { useSettings } from "@/lib/appearance";
+import { supabase } from "@/integrations/supabase/client";
+
+function SignOutButton() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await qc.cancelQueries();
+        qc.clear();
+        await supabase.auth.signOut();
+        navigate({ to: "/auth", replace: true });
+      }}
+      className="mx-3 mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+    >
+      <LogOut className="h-4 w-4" /> Keluar
+    </button>
+  );
+}
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
