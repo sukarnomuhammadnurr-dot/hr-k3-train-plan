@@ -46,6 +46,7 @@ const NAV = [
   { to: "/jadwal", label: "Jadwal", icon: CalendarDays },
   { to: "/grafik", label: "Grafik Kinerja Trainer", icon: BarChart3 },
   { to: "/laporan", label: "Laporan", icon: FileText },
+  { to: "/evaluasi-trainer", label: "Evaluasi Trainer", icon: MessageSquareHeart },
   { to: "/pengaturan", label: "Pengaturan Tampilan", icon: Palette },
 ] as const;
 
@@ -103,10 +104,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-screen">
-      <ThemeApplier />
       <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border md:flex">
         <Brand />
         <NavItems />
+        <SignOutButton />
         <div className="mt-auto px-5 py-5 text-[11px] text-sidebar-foreground/60">
           © 2026 TrainPlan · Sistem Manajemen Training
         </div>
@@ -125,6 +126,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <Brand />
             <NavItems onNavigate={() => setOpen(false)} />
+            <SignOutButton />
           </SheetContent>
         </Sheet>
         <main className="print-area flex-1 p-4 md:p-8">{children}</main>

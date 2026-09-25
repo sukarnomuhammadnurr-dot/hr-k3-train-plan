@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedGrafikRouteImport } from './routes/_authenticated/grafik'
 import { Route as AuthenticatedLaporanRouteImport } from './routes/_authenticated/laporan'
@@ -18,59 +20,70 @@ import { Route as AuthenticatedTrainerRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedJadwalIndexRouteImport } from './routes/_authenticated/jadwal.index'
 import { Route as AuthenticatedJadwalIdRouteImport } from './routes/_authenticated/jadwal.$id'
 
-const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
-  id: '/_authenticated/',
-  path: '/',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGrafikRoute = AuthenticatedGrafikRouteImport.update({
-  id: '/_authenticated/grafik',
+  id: '/grafik',
   path: '/grafik',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedLaporanRoute = AuthenticatedLaporanRouteImport.update({
-  id: '/_authenticated/laporan',
+  id: '/laporan',
   path: '/laporan',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPengaturanRoute = AuthenticatedPengaturanRouteImport.update({
-  id: '/_authenticated/pengaturan',
+  id: '/pengaturan',
   path: '/pengaturan',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProgramRoute = AuthenticatedProgramRouteImport.update({
-  id: '/_authenticated/program',
+  id: '/program',
   path: '/program',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTrainerRoute = AuthenticatedTrainerRouteImport.update({
-  id: '/_authenticated/trainer',
+  id: '/trainer',
   path: '/trainer',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedJadwalIndexRoute =
   AuthenticatedJadwalIndexRouteImport.update({
-    id: '/_authenticated/jadwal/',
+    id: '/jadwal/',
     path: '/jadwal/',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedJadwalIdRoute = AuthenticatedJadwalIdRouteImport.update({
-  id: '/_authenticated/jadwal/$id',
+  id: '/jadwal/$id',
   path: '/jadwal/$id',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof AuthenticatedIndexRoute
+  '/auth': typeof AuthRoute
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
   '/program': typeof AuthenticatedProgramRoute
   '/trainer': typeof AuthenticatedTrainerRoute
-  '/': typeof AuthenticatedIndexRoute
   '/jadwal/$id': typeof AuthenticatedJadwalIdRoute
   '/jadwal/': typeof AuthenticatedJadwalIndexRoute
 }
 export interface FileRoutesByTo {
+  '/auth': typeof AuthRoute
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
@@ -82,6 +95,8 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/_authenticated/grafik': typeof AuthenticatedGrafikRoute
   '/_authenticated/laporan': typeof AuthenticatedLaporanRoute
   '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
@@ -94,16 +109,18 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
+    | '/auth'
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
     | '/program'
     | '/trainer'
-    | '/'
     | '/jadwal/$id'
     | '/jadwal/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/auth'
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
@@ -114,6 +131,8 @@ export interface FileRouteTypes {
     | '/jadwal'
   id:
     | '__root__'
+    | '/_authenticated'
+    | '/auth'
     | '/_authenticated/grafik'
     | '/_authenticated/laporan'
     | '/_authenticated/pengaturan'
@@ -125,6 +144,86 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/': {
+      id: '/_authenticated/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/grafik': {
+      id: '/_authenticated/grafik'
+      path: '/grafik'
+      fullPath: '/grafik'
+      preLoaderRoute: typeof AuthenticatedGrafikRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/laporan': {
+      id: '/_authenticated/laporan'
+      path: '/laporan'
+      fullPath: '/laporan'
+      preLoaderRoute: typeof AuthenticatedLaporanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pengaturan': {
+      id: '/_authenticated/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/pengaturan'
+      preLoaderRoute: typeof AuthenticatedPengaturanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/program': {
+      id: '/_authenticated/program'
+      path: '/program'
+      fullPath: '/program'
+      preLoaderRoute: typeof AuthenticatedProgramRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/trainer': {
+      id: '/_authenticated/trainer'
+      path: '/trainer'
+      fullPath: '/trainer'
+      preLoaderRoute: typeof AuthenticatedTrainerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jadwal/': {
+      id: '/_authenticated/jadwal/'
+      path: '/jadwal'
+      fullPath: '/jadwal/'
+      preLoaderRoute: typeof AuthenticatedJadwalIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/jadwal/$id': {
+      id: '/_authenticated/jadwal/$id'
+      path: '/jadwal/$id'
+      fullPath: '/jadwal/$id'
+      preLoaderRoute: typeof AuthenticatedJadwalIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+  }
+}
+
+interface AuthenticatedRouteRouteChildren {
   AuthenticatedGrafikRoute: typeof AuthenticatedGrafikRoute
   AuthenticatedLaporanRoute: typeof AuthenticatedLaporanRoute
   AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
@@ -135,68 +234,7 @@ export interface RootRouteChildren {
   AuthenticatedJadwalIndexRoute: typeof AuthenticatedJadwalIndexRoute
 }
 
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {
-    '/_authenticated/': {
-      id: '/_authenticated/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/grafik': {
-      id: '/_authenticated/grafik'
-      path: '/grafik'
-      fullPath: '/grafik'
-      preLoaderRoute: typeof AuthenticatedGrafikRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/laporan': {
-      id: '/_authenticated/laporan'
-      path: '/laporan'
-      fullPath: '/laporan'
-      preLoaderRoute: typeof AuthenticatedLaporanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/pengaturan': {
-      id: '/_authenticated/pengaturan'
-      path: '/pengaturan'
-      fullPath: '/pengaturan'
-      preLoaderRoute: typeof AuthenticatedPengaturanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/program': {
-      id: '/_authenticated/program'
-      path: '/program'
-      fullPath: '/program'
-      preLoaderRoute: typeof AuthenticatedProgramRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/trainer': {
-      id: '/_authenticated/trainer'
-      path: '/trainer'
-      fullPath: '/trainer'
-      preLoaderRoute: typeof AuthenticatedTrainerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/jadwal/': {
-      id: '/_authenticated/jadwal/'
-      path: '/jadwal'
-      fullPath: '/jadwal/'
-      preLoaderRoute: typeof AuthenticatedJadwalIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/jadwal/$id': {
-      id: '/_authenticated/jadwal/$id'
-      path: '/jadwal/$id'
-      fullPath: '/jadwal/$id'
-      preLoaderRoute: typeof AuthenticatedJadwalIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-  }
-}
-
-const rootRouteChildren: RootRouteChildren = {
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGrafikRoute: AuthenticatedGrafikRoute,
   AuthenticatedLaporanRoute: AuthenticatedLaporanRoute,
   AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
@@ -205,6 +243,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedJadwalIdRoute: AuthenticatedJadwalIdRoute,
   AuthenticatedJadwalIndexRoute: AuthenticatedJadwalIndexRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
