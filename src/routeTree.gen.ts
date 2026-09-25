@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EvaluasiRouteImport } from './routes/evaluasi'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedEvaluasiTrainerRouteImport } from './routes/_authenticated/evaluasi-trainer'
 import { Route as AuthenticatedGrafikRouteImport } from './routes/_authenticated/grafik'
 import { Route as AuthenticatedLaporanRouteImport } from './routes/_authenticated/laporan'
 import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
@@ -40,6 +41,12 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEvaluasiTrainerRoute =
+  AuthenticatedEvaluasiTrainerRouteImport.update({
+    id: '/evaluasi-trainer',
+    path: '/evaluasi-trainer',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGrafikRoute = AuthenticatedGrafikRouteImport.update({
   id: '/grafik',
   path: '/grafik',
@@ -81,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/evaluasi': typeof EvaluasiRoute
+  '/evaluasi-trainer': typeof AuthenticatedEvaluasiTrainerRoute
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
@@ -92,6 +100,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/evaluasi': typeof EvaluasiRoute
+  '/evaluasi-trainer': typeof AuthenticatedEvaluasiTrainerRoute
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
@@ -106,6 +115,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/evaluasi': typeof EvaluasiRoute
+  '/_authenticated/evaluasi-trainer': typeof AuthenticatedEvaluasiTrainerRoute
   '/_authenticated/grafik': typeof AuthenticatedGrafikRoute
   '/_authenticated/laporan': typeof AuthenticatedLaporanRoute
   '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/evaluasi'
+    | '/evaluasi-trainer'
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/evaluasi'
+    | '/evaluasi-trainer'
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
@@ -145,6 +157,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/evaluasi'
+    | '/_authenticated/evaluasi-trainer'
     | '/_authenticated/grafik'
     | '/_authenticated/laporan'
     | '/_authenticated/pengaturan'
@@ -189,6 +202,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/evaluasi-trainer': {
+      id: '/_authenticated/evaluasi-trainer'
+      path: '/evaluasi-trainer'
+      fullPath: '/evaluasi-trainer'
+      preLoaderRoute: typeof AuthenticatedEvaluasiTrainerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/grafik': {
@@ -244,6 +264,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedEvaluasiTrainerRoute: typeof AuthenticatedEvaluasiTrainerRoute
   AuthenticatedGrafikRoute: typeof AuthenticatedGrafikRoute
   AuthenticatedLaporanRoute: typeof AuthenticatedLaporanRoute
   AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
@@ -255,6 +276,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedEvaluasiTrainerRoute: AuthenticatedEvaluasiTrainerRoute,
   AuthenticatedGrafikRoute: AuthenticatedGrafikRoute,
   AuthenticatedLaporanRoute: AuthenticatedLaporanRoute,
   AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
