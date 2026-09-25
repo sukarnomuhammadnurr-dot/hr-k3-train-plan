@@ -9,201 +9,202 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as GrafikRouteImport } from './routes/grafik'
-import { Route as LaporanRouteImport } from './routes/laporan'
-import { Route as PengaturanRouteImport } from './routes/pengaturan'
-import { Route as ProgramRouteImport } from './routes/program'
-import { Route as TrainerRouteImport } from './routes/trainer'
-import { Route as JadwalIndexRouteImport } from './routes/jadwal.index'
-import { Route as JadwalIdRouteImport } from './routes/jadwal.$id'
+import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedGrafikRouteImport } from './routes/_authenticated/grafik'
+import { Route as AuthenticatedLaporanRouteImport } from './routes/_authenticated/laporan'
+import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
+import { Route as AuthenticatedProgramRouteImport } from './routes/_authenticated/program'
+import { Route as AuthenticatedTrainerRouteImport } from './routes/_authenticated/trainer'
+import { Route as AuthenticatedJadwalIndexRouteImport } from './routes/_authenticated/jadwal.index'
+import { Route as AuthenticatedJadwalIdRouteImport } from './routes/_authenticated/jadwal.$id'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
+const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
+  id: '/_authenticated/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GrafikRoute = GrafikRouteImport.update({
-  id: '/grafik',
+const AuthenticatedGrafikRoute = AuthenticatedGrafikRouteImport.update({
+  id: '/_authenticated/grafik',
   path: '/grafik',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LaporanRoute = LaporanRouteImport.update({
-  id: '/laporan',
+const AuthenticatedLaporanRoute = AuthenticatedLaporanRouteImport.update({
+  id: '/_authenticated/laporan',
   path: '/laporan',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PengaturanRoute = PengaturanRouteImport.update({
-  id: '/pengaturan',
+const AuthenticatedPengaturanRoute = AuthenticatedPengaturanRouteImport.update({
+  id: '/_authenticated/pengaturan',
   path: '/pengaturan',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProgramRoute = ProgramRouteImport.update({
-  id: '/program',
+const AuthenticatedProgramRoute = AuthenticatedProgramRouteImport.update({
+  id: '/_authenticated/program',
   path: '/program',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TrainerRoute = TrainerRouteImport.update({
-  id: '/trainer',
+const AuthenticatedTrainerRoute = AuthenticatedTrainerRouteImport.update({
+  id: '/_authenticated/trainer',
   path: '/trainer',
   getParentRoute: () => rootRouteImport,
 } as any)
-const JadwalIndexRoute = JadwalIndexRouteImport.update({
-  id: '/jadwal/',
-  path: '/jadwal/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JadwalIdRoute = JadwalIdRouteImport.update({
-  id: '/jadwal/$id',
+const AuthenticatedJadwalIndexRoute =
+  AuthenticatedJadwalIndexRouteImport.update({
+    id: '/_authenticated/jadwal/',
+    path: '/jadwal/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedJadwalIdRoute = AuthenticatedJadwalIdRouteImport.update({
+  id: '/_authenticated/jadwal/$id',
   path: '/jadwal/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/grafik': typeof GrafikRoute
-  '/laporan': typeof LaporanRoute
-  '/pengaturan': typeof PengaturanRoute
-  '/program': typeof ProgramRoute
-  '/trainer': typeof TrainerRoute
-  '/jadwal/$id': typeof JadwalIdRoute
-  '/jadwal/': typeof JadwalIndexRoute
+  '/grafik': typeof AuthenticatedGrafikRoute
+  '/laporan': typeof AuthenticatedLaporanRoute
+  '/pengaturan': typeof AuthenticatedPengaturanRoute
+  '/program': typeof AuthenticatedProgramRoute
+  '/trainer': typeof AuthenticatedTrainerRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/jadwal/$id': typeof AuthenticatedJadwalIdRoute
+  '/jadwal/': typeof AuthenticatedJadwalIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/grafik': typeof GrafikRoute
-  '/laporan': typeof LaporanRoute
-  '/pengaturan': typeof PengaturanRoute
-  '/program': typeof ProgramRoute
-  '/trainer': typeof TrainerRoute
-  '/jadwal/$id': typeof JadwalIdRoute
-  '/jadwal': typeof JadwalIndexRoute
+  '/grafik': typeof AuthenticatedGrafikRoute
+  '/laporan': typeof AuthenticatedLaporanRoute
+  '/pengaturan': typeof AuthenticatedPengaturanRoute
+  '/program': typeof AuthenticatedProgramRoute
+  '/trainer': typeof AuthenticatedTrainerRoute
+  '/': typeof AuthenticatedIndexRoute
+  '/jadwal/$id': typeof AuthenticatedJadwalIdRoute
+  '/jadwal': typeof AuthenticatedJadwalIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/grafik': typeof GrafikRoute
-  '/laporan': typeof LaporanRoute
-  '/pengaturan': typeof PengaturanRoute
-  '/program': typeof ProgramRoute
-  '/trainer': typeof TrainerRoute
-  '/jadwal/$id': typeof JadwalIdRoute
-  '/jadwal/': typeof JadwalIndexRoute
+  '/_authenticated/grafik': typeof AuthenticatedGrafikRoute
+  '/_authenticated/laporan': typeof AuthenticatedLaporanRoute
+  '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
+  '/_authenticated/program': typeof AuthenticatedProgramRoute
+  '/_authenticated/trainer': typeof AuthenticatedTrainerRoute
+  '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/jadwal/$id': typeof AuthenticatedJadwalIdRoute
+  '/_authenticated/jadwal/': typeof AuthenticatedJadwalIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
     | '/program'
     | '/trainer'
+    | '/'
     | '/jadwal/$id'
     | '/jadwal/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
     | '/program'
     | '/trainer'
+    | '/'
     | '/jadwal/$id'
     | '/jadwal'
   id:
     | '__root__'
-    | '/'
-    | '/grafik'
-    | '/laporan'
-    | '/pengaturan'
-    | '/program'
-    | '/trainer'
-    | '/jadwal/$id'
-    | '/jadwal/'
+    | '/_authenticated/grafik'
+    | '/_authenticated/laporan'
+    | '/_authenticated/pengaturan'
+    | '/_authenticated/program'
+    | '/_authenticated/trainer'
+    | '/_authenticated/'
+    | '/_authenticated/jadwal/$id'
+    | '/_authenticated/jadwal/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  GrafikRoute: typeof GrafikRoute
-  LaporanRoute: typeof LaporanRoute
-  PengaturanRoute: typeof PengaturanRoute
-  ProgramRoute: typeof ProgramRoute
-  TrainerRoute: typeof TrainerRoute
-  JadwalIdRoute: typeof JadwalIdRoute
-  JadwalIndexRoute: typeof JadwalIndexRoute
+  AuthenticatedGrafikRoute: typeof AuthenticatedGrafikRoute
+  AuthenticatedLaporanRoute: typeof AuthenticatedLaporanRoute
+  AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
+  AuthenticatedProgramRoute: typeof AuthenticatedProgramRoute
+  AuthenticatedTrainerRoute: typeof AuthenticatedTrainerRoute
+  AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedJadwalIdRoute: typeof AuthenticatedJadwalIdRoute
+  AuthenticatedJadwalIndexRoute: typeof AuthenticatedJadwalIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_authenticated/': {
+      id: '/_authenticated/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/grafik': {
-      id: '/grafik'
+    '/_authenticated/grafik': {
+      id: '/_authenticated/grafik'
       path: '/grafik'
       fullPath: '/grafik'
-      preLoaderRoute: typeof GrafikRouteImport
+      preLoaderRoute: typeof AuthenticatedGrafikRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/laporan': {
-      id: '/laporan'
+    '/_authenticated/laporan': {
+      id: '/_authenticated/laporan'
       path: '/laporan'
       fullPath: '/laporan'
-      preLoaderRoute: typeof LaporanRouteImport
+      preLoaderRoute: typeof AuthenticatedLaporanRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pengaturan': {
-      id: '/pengaturan'
+    '/_authenticated/pengaturan': {
+      id: '/_authenticated/pengaturan'
       path: '/pengaturan'
       fullPath: '/pengaturan'
-      preLoaderRoute: typeof PengaturanRouteImport
+      preLoaderRoute: typeof AuthenticatedPengaturanRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/program': {
-      id: '/program'
+    '/_authenticated/program': {
+      id: '/_authenticated/program'
       path: '/program'
       fullPath: '/program'
-      preLoaderRoute: typeof ProgramRouteImport
+      preLoaderRoute: typeof AuthenticatedProgramRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/trainer': {
-      id: '/trainer'
+    '/_authenticated/trainer': {
+      id: '/_authenticated/trainer'
       path: '/trainer'
       fullPath: '/trainer'
-      preLoaderRoute: typeof TrainerRouteImport
+      preLoaderRoute: typeof AuthenticatedTrainerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/jadwal/': {
-      id: '/jadwal/'
+    '/_authenticated/jadwal/': {
+      id: '/_authenticated/jadwal/'
       path: '/jadwal'
       fullPath: '/jadwal/'
-      preLoaderRoute: typeof JadwalIndexRouteImport
+      preLoaderRoute: typeof AuthenticatedJadwalIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/jadwal/$id': {
-      id: '/jadwal/$id'
+    '/_authenticated/jadwal/$id': {
+      id: '/_authenticated/jadwal/$id'
       path: '/jadwal/$id'
       fullPath: '/jadwal/$id'
-      preLoaderRoute: typeof JadwalIdRouteImport
+      preLoaderRoute: typeof AuthenticatedJadwalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  GrafikRoute: GrafikRoute,
-  LaporanRoute: LaporanRoute,
-  PengaturanRoute: PengaturanRoute,
-  ProgramRoute: ProgramRoute,
-  TrainerRoute: TrainerRoute,
-  JadwalIdRoute: JadwalIdRoute,
-  JadwalIndexRoute: JadwalIndexRoute,
+  AuthenticatedGrafikRoute: AuthenticatedGrafikRoute,
+  AuthenticatedLaporanRoute: AuthenticatedLaporanRoute,
+  AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
+  AuthenticatedProgramRoute: AuthenticatedProgramRoute,
+  AuthenticatedTrainerRoute: AuthenticatedTrainerRoute,
+  AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedJadwalIdRoute: AuthenticatedJadwalIdRoute,
+  AuthenticatedJadwalIndexRoute: AuthenticatedJadwalIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
