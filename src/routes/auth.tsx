@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AppLogo } from "@/components/AppLayout";
 
 export const Route = createFileRoute("/auth")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Masuk Admin — TrainPlan" },
