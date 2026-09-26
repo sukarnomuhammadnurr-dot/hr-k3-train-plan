@@ -1,0 +1,1 @@
+ALTER TABLE public.evaluations ADD COLUMN IF NOT EXISTS materials text[] NOT NULL DEFAULT '{}', ADD COLUMN IF NOT EXISTS aspects jsonb;
