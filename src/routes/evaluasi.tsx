@@ -78,9 +78,9 @@ function EvalPage() {
 
   const submit = async () => {
     const t = trainers.find((x) => x.id === trainerId);
-    if (!t) return toast.error("Pilih nama trainer");
-    if (mats.length === 0) return toast.error("Pilih minimal satu materi");
-    if (!category || !sentiment) return toast.error("Pilih kategori dan jenis komentar");
+    if (!t) { toast.error("Pilih nama trainer"); return; }
+    if (mats.length === 0) { toast.error("Pilih minimal satu materi"); return; }
+    if (!category || !sentiment) { toast.error("Pilih kategori dan jenis komentar"); return; }
     const vals = Object.values(aspects).filter((v): v is number => !!v);
     setBusy(true);
     const ordered = EVAL_MATERIALS.filter((m) => mats.includes(m));

@@ -102,7 +102,7 @@ function EvalAdmin() {
     }
     return [...m.values()].map((e) => {
       const tot = e.positif + e.negatif;
-      const aspectPct = Object.fromEntries(ASPECTS.map((a) => [a.key, e.asp[a.key] ? Math.round((avgOf(e.asp[a.key]) / 5) * 100) : 0]));
+      const aspectPct: Record<string, number> = Object.fromEntries(ASPECTS.map((a) => [a.key, e.asp[a.key] ? Math.round((avgOf(e.asp[a.key]!) / 5) * 100) : 0]));
       return { ...e, total: tot, pctPos: Math.round((e.positif / tot) * 100), pctNeg: Math.round((e.negatif / tot) * 100),
         avgNum: avgOf(e.rs), avg: fmt(avgOf(e.rs)), aspectPct,
         matRatings: [...e.mats.entries()].map(([name, l]) => ({ name, count: l.length, avg: avgOf(l) })).sort((a, b) => b.avg - a.avg) };
@@ -130,9 +130,9 @@ function EvalAdmin() {
     const img = chartRef.current ? await captureNode(chartRef.current) : undefined;
     const sel = trainer === "all" ? "Semua Trainer" : trainers.find((t) => t.id === trainer)?.name ?? "-";
     const saran = perTrainer.flatMap((p) => {
-      const weak = ASPECTS.filter((a) => p.aspectPct[a.key]).sort((a, b) => p.aspectPct[a.key] - p.aspectPct[b.key])[0];
+      const weak = ASPECTS.filter((a) => p.aspectPct[a.key]).sort((a, b) => p.aspectPct[a.key]! - p.aspectPct[b.key]!)[0];
       const out: (string | number)[][] = [];
-      if (weak && p.aspectPct[weak.key] < 90) out.push([p.name, `Tingkatkan aspek "${weak.label}" (${p.aspectPct[weak.key]}%)`]);
+      if (weak && p.aspectPct[weak.key]! < 90) out.push([p.name, `Tingkatkan aspek "${weak.label}" (${p.aspectPct[weak.key]!}%)`]);
       if (p.pctNeg >= 30) out.push([p.name, `Komentar negatif ${p.pctNeg}% — tinjau masukan peserta`]);
       return out;
     });
