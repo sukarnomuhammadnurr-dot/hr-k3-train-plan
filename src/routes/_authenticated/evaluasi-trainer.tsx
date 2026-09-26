@@ -5,7 +5,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { Download, FileSpreadsheet, FileText, QrCode, Star, Copy } from "lucide-react";
 import { toast } from "sonner";
 import {
-  Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Pie, PieChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/AppLayout";
@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trainersQuery } from "@/lib/queries";
-import { POSITIVE_CATS, NEGATIVE_CATS } from "@/lib/evaluation";
+import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, POSITIVE_CATS, NEGATIVE_CATS, aspectsOf, evalMaterials, yearOptions } from "@/lib/evaluation";
 import { captureNode, exportExcel, exportPdf } from "@/lib/export";
 
 export const Route = createFileRoute("/_authenticated/evaluasi-trainer")({
@@ -92,7 +92,7 @@ function EvalAdmin() {
   const perTrainer = useMemo(() => {
     const m = new Map<string, { name: string; positif: number; negatif: number; rs: number[]; asp: Record<string, number[]>; mats: Map<string, number[]> }>();
     for (const r of filtered) {
-      const e = m.get(r.trainer_name) ?? { name: r.trainer_name, positif: 0, negatif: 0, rs: [], asp: {}, mats: new Map() };
+      const e = m.get(r.trainer_name) ?? { name: r.trainer_name, positif: 0, negatif: 0, rs: [], asp: {} as Record<string, number[]>, mats: new Map<string, number[]>() };
       e[r.sentiment === "positif" ? "positif" : "negatif"]++;
       const rr = rowRating(r);
       if (rr) e.rs.push(rr);
