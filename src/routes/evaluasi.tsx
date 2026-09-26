@@ -10,7 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { POSITIVE_CATS, NEGATIVE_CATS, todayJakarta } from "@/lib/evaluation";
+import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, todayJakarta, type Aspects } from "@/lib/evaluation";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/evaluasi")({
@@ -28,12 +29,24 @@ export const Route = createFileRoute("/evaluasi")({
   component: EvalPage,
 });
 
+function Stars({ value, onChange, size = "h-7 w-7" }: { value: number; onChange: (n: number) => void; size?: string }) {
+  return (
+    <div className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} type="button" aria-label={`${n} bintang`} onClick={() => onChange(n === value ? 0 : n)}>
+          <Star className={cn(size, n <= value ? "fill-warning text-warning" : "text-muted-foreground/40")} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function EvalPage() {
   const today = todayJakarta();
   const { data: trainers = [] } = useQuery({
     queryKey: ["public-trainers"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("trainers").select("id,name").order("name");
+      const { data, error } = await supabase.from("trainers").select("id,name,status").eq("status", "Aktif").order("name");
       if (error) throw error;
       return data;
     },
@@ -52,25 +65,35 @@ function EvalPage() {
   const others = trainers.filter((t) => !activeIds.has(t.id));
 
   const [trainerId, setTrainerId] = useState("");
+  const [mats, setMats] = useState<string[]>([]);
+  const [aspects, setAspects] = useState<Aspects>({});
   const [category, setCategory] = useState("");
+  const [sentiment, setSentiment] = useState<"positif" | "negatif" | "">("");
   const [comment, setComment] = useState("");
-  const [rating, setRating] = useState(0);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
+  const reset = () => { setDone(false); setTrainerId(""); setMats([]); setAspects({}); setCategory(""); setSentiment(""); setComment(""); };
+  const toggleMat = (m: string) => setMats((p) => (p.includes(m) ? p.filter((x) => x !== m) : [...p, m]));
+
   const submit = async () => {
     const t = trainers.find((x) => x.id === trainerId);
-    if (!t || !category) { toast.error("Pilih trainer dan kategori komentar"); return; }
+    if (!t) return toast.error("Pilih nama trainer");
+    if (mats.length === 0) return toast.error("Pilih minimal satu materi");
+    if (!category || !sentiment) return toast.error("Pilih kategori dan jenis komentar");
+    const vals = Object.values(aspects).filter((v): v is number => !!v);
     setBusy(true);
-    const mats = todaySessions.filter((s) => s.trainer_id === t.id).map((s) => s.material_name);
+    const ordered = EVAL_MATERIALS.filter((m) => mats.includes(m));
     const { error } = await supabase.from("evaluations").insert({
       trainer_id: t.id,
       trainer_name: t.name,
-      sentiment: POSITIVE_CATS.includes(category) ? "positif" : "negatif",
+      sentiment,
       category,
       comment: comment.trim().slice(0, 1000) || null,
-      rating: rating || null,
-      material_name: mats.length ? [...new Set(mats)].join(", ") : null,
+      rating: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null,
+      aspects: vals.length ? aspects : null,
+      materials: ordered,
+      material_name: ordered.join(", "),
     });
     setBusy(false);
     if (error) { toast.error("Gagal mengirim, coba lagi"); return; }
@@ -78,8 +101,8 @@ function EvalPage() {
   };
 
   return (
-    <div className="gradient-sidebar flex min-h-screen items-start justify-center p-4 sm:items-center">
-      <Card className="w-full max-w-lg border-0 shadow-xl">
+    <div className="gradient-sidebar flex min-h-screen items-start justify-center p-4 sm:py-10">
+      <Card className="w-full max-w-xl border-0 shadow-xl">
         <CardContent className="space-y-5 p-6">
           <div className="flex items-center gap-3">
             <AppLogo />
@@ -92,14 +115,12 @@ function EvalPage() {
             <div className="space-y-3 py-6 text-center">
               <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
               <p className="font-semibold">Terima kasih! Evaluasi Anda sudah terkirim.</p>
-              <Button variant="outline" onClick={() => { setDone(false); setTrainerId(""); setCategory(""); setComment(""); setRating(0); }}>
-                Isi evaluasi lain
-              </Button>
+              <Button variant="outline" onClick={reset}>Isi evaluasi lain</Button>
             </div>
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label>Pilih Trainer</Label>
+                <Label>Nama Trainer</Label>
                 <Select value={trainerId} onValueChange={setTrainerId}>
                   <SelectTrigger><SelectValue placeholder="Pilih trainer" /></SelectTrigger>
                   <SelectContent>
@@ -116,32 +137,56 @@ function EvalPage() {
                   </SelectContent>
                 </Select>
               </div>
+
               <div className="space-y-1.5">
-                <Label>Kategori Komentar</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue placeholder="Pilih kategori" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup><SelectLabel>Positif</SelectLabel>{POSITIVE_CATS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectGroup>
-                    <SelectGroup><SelectLabel>Negatif</SelectLabel>{NEGATIVE_CATS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Komentar</Label>
-                <Textarea rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
-                  placeholder="Tolong lebih banyak memberikan contoh kasus di lapangan" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Rating (opsional)</Label>
-                <div className="flex gap-1">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" aria-label={`${n} bintang`} onClick={() => setRating(n === rating ? 0 : n)}>
-                      <Star className={cn("h-8 w-8", n <= rating ? "fill-warning text-warning" : "text-muted-foreground/40")} />
-                    </button>
+                <Label>Materi yang Disampaikan <span className="font-normal text-muted-foreground">(boleh lebih dari satu)</span></Label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {EVAL_MATERIALS.map((m) => (
+                    <label key={m} className={cn("flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm", mats.includes(m) && "border-primary bg-primary/5")}>
+                      <Checkbox checked={mats.includes(m)} onCheckedChange={() => toggleMat(m)} />
+                      {m}
+                    </label>
                   ))}
                 </div>
               </div>
-              <Button className="w-full" onClick={submit} disabled={busy}>Kirim Evaluasi</Button>
+
+              <div className="space-y-2">
+                <Label>Penilaian Trainer <span className="font-normal text-muted-foreground">(bintang 1-5)</span></Label>
+                <div className="divide-y rounded-md border">
+                  {ASPECTS.map((a) => (
+                    <div key={a.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                      <span className="text-sm">{a.label}</span>
+                      <Stars size="h-6 w-6" value={aspects[a.key] ?? 0} onChange={(n) => setAspects((p) => ({ ...p, [a.key]: n || undefined }))} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Kategori Masukan</Label>
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger><SelectValue placeholder="Pilih kategori" /></SelectTrigger>
+                    <SelectContent>{COMMENT_CATS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Jenis Komentar</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button type="button" variant={sentiment === "positif" ? "default" : "outline"} className={cn(sentiment === "positif" && "bg-success hover:bg-success/90")} onClick={() => setSentiment("positif")}>🟢 Positif</Button>
+                    <Button type="button" variant={sentiment === "negatif" ? "destructive" : "outline"} onClick={() => setSentiment("negatif")}>🔴 Negatif</Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>Komentar</Label>
+                <Textarea rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
+                  placeholder="Tulis pengalaman, masukan, atau saran Anda terkait trainer dan materi..." />
+                <p className="text-xs text-muted-foreground">Contoh: Materi mudah dipahami, trainer komunikatif, atau perlu tambahan contoh kasus lapangan.</p>
+                <p className="text-xs text-primary">Masukan Anda membantu meningkatkan kualitas training. Tidak perlu mencantumkan nama.</p>
+              </div>
+              <Button className="w-full" onClick={submit} disabled={busy}>{busy ? "Mengirim..." : "Kirim Evaluasi"}</Button>
             </>
           )}
         </CardContent>
