@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as EvaluasiRouteImport } from './routes/evaluasi'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedEvaluasiTrainerRouteImport } from './routes/_authenticated/evaluasi-trainer'
 import { Route as AuthenticatedGrafikRouteImport } from './routes/_authenticated/grafik'
@@ -34,6 +35,11 @@ const AuthRoute = AuthRouteImport.update({
 const EvaluasiRoute = EvaluasiRouteImport.update({
   id: '/evaluasi',
   path: '/evaluasi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/evaluasi': typeof EvaluasiRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/evaluasi-trainer': typeof AuthenticatedEvaluasiTrainerRoute
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/evaluasi': typeof EvaluasiRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/evaluasi-trainer': typeof AuthenticatedEvaluasiTrainerRoute
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/evaluasi': typeof EvaluasiRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/evaluasi-trainer': typeof AuthenticatedEvaluasiTrainerRoute
   '/_authenticated/grafik': typeof AuthenticatedGrafikRoute
   '/_authenticated/laporan': typeof AuthenticatedLaporanRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/evaluasi'
+    | '/reset-password'
     | '/evaluasi-trainer'
     | '/grafik'
     | '/laporan'
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/evaluasi'
+    | '/reset-password'
     | '/evaluasi-trainer'
     | '/grafik'
     | '/laporan'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/evaluasi'
+    | '/reset-password'
     | '/_authenticated/evaluasi-trainer'
     | '/_authenticated/grafik'
     | '/_authenticated/laporan'
@@ -172,6 +184,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   EvaluasiRoute: typeof EvaluasiRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/evaluasi'
       fullPath: '/evaluasi'
       preLoaderRoute: typeof EvaluasiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/': {
@@ -294,6 +314,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   EvaluasiRoute: EvaluasiRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
