@@ -138,7 +138,7 @@ function EvalAdmin() {
     });
     exportPdf(fname, "LAPORAN KINERJA TRAINER",
       `Trainer: ${sel} · Periode: ${period} · Jumlah evaluasi: ${filtered.length} · Rating rata-rata: ${fmt(avg)}/5 · ${pct(pos)}% positif`, [
-      { heading: "Kinerja per Trainer", head: ["Trainer", "Evaluasi", "Rating", "% Positif", "% Negatif", ...ASPECTS.map((a) => a.label.split(" ")[0])],
+      { heading: "Kinerja per Trainer", head: ["Trainer", "Evaluasi", "Rating", "% Positif", "% Negatif", ...ASPECTS.map((a) => a.label.split(" ")[0] ?? a.label)],
         body: perTrainer.map((p) => [p.name, p.total, p.avg, `${p.pctPos}%`, `${p.pctNeg}%`, ...ASPECTS.map((a) => (p.aspectPct[a.key] ? `${p.aspectPct[a.key]}%` : "-"))]) },
       { heading: "Materi yang Dievaluasi", head: ["Trainer", "Materi", "Jumlah", "Rating"],
         body: perTrainer.flatMap((p) => p.matRatings.map((m) => [p.name, m.name, m.count, fmt(m.avg)])) },
