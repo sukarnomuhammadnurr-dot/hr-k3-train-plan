@@ -40,33 +40,39 @@ export type Database = {
       }
       evaluations: {
         Row: {
+          aspects: Json | null
           category: string
           comment: string | null
           created_at: string
           id: string
           material_name: string | null
+          materials: string[]
           rating: number | null
           sentiment: string
           trainer_id: string | null
           trainer_name: string
         }
         Insert: {
+          aspects?: Json | null
           category: string
           comment?: string | null
           created_at?: string
           id?: string
           material_name?: string | null
+          materials?: string[]
           rating?: number | null
           sentiment: string
           trainer_id?: string | null
           trainer_name: string
         }
         Update: {
+          aspects?: Json | null
           category?: string
           comment?: string | null
           created_at?: string
           id?: string
           material_name?: string | null
+          materials?: string[]
           rating?: number | null
           sentiment?: string
           trainer_id?: string | null
