@@ -69,7 +69,7 @@ function GrafikPage() {
 
   const label = `${MONTHS[Number(month)]} ${year}`;
   const filename = `kinerja_trainer_${year}_${Number(month) + 1}`;
-  const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i);
+  const years = yearOptions();
 
   const downloadExcel = () =>
     exportExcel(filename, [
