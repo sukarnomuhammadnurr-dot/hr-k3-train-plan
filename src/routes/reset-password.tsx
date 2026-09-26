@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +26,6 @@ export const Route = createFileRoute("/reset-password")({
 
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const search = useSearch({ from: "/reset-password" });
   const recovery = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type") === "recovery";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -62,7 +61,7 @@ function ResetPasswordPage() {
               <div className="text-xs text-muted-foreground">Atur password baru</div>
             </div>
           </div>
-          {!recovery && !search.type ? (
+          {!recovery ? (
             <div className="space-y-3 text-sm">
               <p className="text-foreground">Tautan reset tidak valid atau sudah kedaluwarsa.</p>
               <Button variant="outline" className="w-full" onClick={() => navigate({ to: "/auth" })}>Kembali ke halaman masuk</Button>
