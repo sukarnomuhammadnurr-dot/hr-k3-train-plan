@@ -3,18 +3,39 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { trainersQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import type { Database } from "@/integrations/supabase/types";
 
+export type Company = Database["public"]["Tables"]["companies"]["Row"];
+
+/** Company of the signed-in user (null for visitors). Holds logo, cover, theme and company info. */
 export const settingsQuery = queryOptions({
   queryKey: ["app_settings"],
-  queryFn: async () => {
-    const { data, error } = await supabase.from("app_settings").select("*").eq("id", 1).maybeSingle();
+  queryFn: async (): Promise<Company | null> => {
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return null;
+    const { data, error } = await supabase
+      .from("company_members")
+      .select("companies(*)")
+      .eq("user_id", u.user.id)
+      .maybeSingle();
     if (error) throw error;
-    return data ?? { id: 1, logo_url: null, cover_url: null, theme_color: null, updated_at: "" };
+    return (data?.companies as Company | null) ?? null;
   },
   staleTime: 60_000,
 });
 
 export const useSettings = () => useQuery(settingsQuery).data;
+
+export const superAdminQuery = queryOptions({
+  queryKey: ["is_super_admin"],
+  queryFn: async () => {
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return false;
+    const { data } = await supabase.from("platform_admins").select("user_id").eq("user_id", u.user.id).maybeSingle();
+    return !!data;
+  },
+  staleTime: 300_000,
+});
 
 /** Read an image file and return a (resized) data URL so it is stored permanently in the database. */
 export async function fileToDataUrl(file: File, maxSize: number, keepTransparent = false): Promise<string> {
