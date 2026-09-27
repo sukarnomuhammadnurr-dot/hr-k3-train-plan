@@ -17,7 +17,9 @@ import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useSettings } from "@/lib/appearance";
+import { superAdminQuery, useSettings } from "@/lib/appearance";
+import { useQuery } from "@tanstack/react-query";
+import { Building2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 function SignOutButton() {
@@ -47,14 +49,16 @@ const NAV = [
   { to: "/grafik", label: "Grafik Kinerja Trainer", icon: BarChart3 },
   { to: "/laporan", label: "Laporan", icon: FileText },
   { to: "/evaluasi-trainer", label: "Evaluasi Trainer", icon: MessageSquareHeart },
-  { to: "/pengaturan", label: "Pengaturan Tampilan", icon: Palette },
+  { to: "/pengaturan", label: "Pengaturan Perusahaan", icon: Palette },
+  { to: "/perusahaan", label: "Super Admin", icon: Building2, superOnly: true },
 ] as const;
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { data: isSuper } = useQuery(superAdminQuery);
   return (
     <nav className="flex flex-col gap-1 px-3">
-      {NAV.map((item) => {
+      {NAV.filter((i) => !("superOnly" in i) || isSuper).map((item) => {
         const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
         return (
           <Link
@@ -89,12 +93,13 @@ export function AppLogo({ className }: { className?: string }) {
 }
 
 function Brand() {
+  const s = useSettings();
   return (
     <div className="flex items-center gap-3 px-5 py-6">
       <AppLogo />
       <div>
-        <div className="text-base font-bold leading-tight text-sidebar-primary-foreground">TrainPlan</div>
-        <div className="text-[11px] tracking-wide text-sidebar-foreground/80">Training Scheduler K3/HSE</div>
+        <div className="text-base font-bold leading-tight text-sidebar-primary-foreground">{s?.name ?? "TrainPlan"}</div>
+        <div className="text-[11px] tracking-wide text-sidebar-foreground/80">TrainPlan · {s?.code ?? "Training Scheduler"}</div>
       </div>
     </div>
   );
