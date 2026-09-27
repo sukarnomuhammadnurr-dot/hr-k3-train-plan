@@ -165,7 +165,7 @@ function AuthPage() {
             )}
           </div>
           {mode !== "forgot" && (
-            <p className="text-[11px] text-muted-foreground">Akun pertama yang mendaftar otomatis menjadi admin.</p>
+            <p className="text-[11px] text-muted-foreground">Setiap perusahaan memiliki data yang terpisah.</p>
           )}
         </CardContent>
       </Card>
