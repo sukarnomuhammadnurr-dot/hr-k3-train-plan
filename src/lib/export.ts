@@ -101,3 +101,28 @@ export async function exportWebViewPdf(filename: string, pages: HTMLElement[]) {
 
   doc.save(`${filename}_tampilan_web.pdf`);
 }
+
+/** Capture tall nodes and split them over as many A4 portrait pages as needed (keeps the on-screen design). */
+export async function exportLongPdf(filename: string, nodes: HTMLElement[]) {
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  const m = 8;
+  const w = pw - m * 2;
+  const usable = ph - m * 2;
+  let first = true;
+  for (const node of nodes) {
+    const img = await toPng(node, { backgroundColor: "#ffffff", cacheBust: true, pixelRatio: 2, width: node.offsetWidth, height: node.offsetHeight });
+    const h = (node.offsetHeight * w) / node.offsetWidth;
+    for (let y = 0; y < h; y += usable) {
+      if (!first) doc.addPage("a4", "portrait");
+      first = false;
+      doc.addImage(img, "PNG", m, m - y, w, h, undefined, "FAST");
+      // mask overflow above/below the printable area
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, pw, m, "F");
+      doc.rect(0, ph - m, pw, m, "F");
+    }
+  }
+  doc.save(`${filename}.pdf`);
+}

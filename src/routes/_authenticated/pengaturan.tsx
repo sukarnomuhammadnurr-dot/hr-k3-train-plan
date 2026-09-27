@@ -7,6 +7,8 @@ import { PageHeader, AppLogo } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { fileToDataUrl, settingsQuery } from "@/lib/appearance";
 import bannerAsset from "@/assets/training-banner.jpg.asset.json";
@@ -14,10 +16,10 @@ import bannerAsset from "@/assets/training-banner.jpg.asset.json";
 export const Route = createFileRoute("/_authenticated/pengaturan")({
   head: () => ({
     meta: [
-      { title: "Pengaturan Tampilan — TrainPlan" },
-      { name: "description", content: "Atur logo, foto sampul dashboard, dan warna tema TrainPlan." },
-      { property: "og:title", content: "Pengaturan Tampilan — TrainPlan" },
-      { property: "og:description", content: "Atur logo, foto sampul dashboard, dan warna tema TrainPlan." },
+      { title: "Pengaturan Perusahaan — TrainPlan" },
+      { name: "description", content: "Atur nama, alamat, logo, foto sampul, dan warna tema perusahaan." },
+      { property: "og:title", content: "Pengaturan Perusahaan — TrainPlan" },
+      { property: "og:description", content: "Atur nama, alamat, logo, foto sampul, dan warna tema perusahaan." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
   component: SettingsPage,
 });
 
-type Patch = { logo_url?: string | null; cover_url?: string | null; theme_color?: string | null };
+type Patch = { logo_url?: string | null; cover_url?: string | null; theme_color?: string | null; name?: string; address?: string | null; info?: string | null };
 
 function SettingsPage() {
   const qc = useQueryClient();
@@ -33,13 +35,18 @@ function SettingsPage() {
   const logoRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState("#1d4ed8");
+  const [info, setInfo] = useState({ name: "", address: "", info: "" });
+  useEffect(() => {
+    if (s) setInfo({ name: s.name, address: s.address ?? "", info: s.info ?? "" });
+  }, [s?.id, s?.name, s?.address, s?.info]);
   useEffect(() => {
     if (s?.theme_color?.startsWith("#")) setColor(s.theme_color);
   }, [s?.theme_color]);
 
   const save = useMutation({
     mutationFn: async (p: Patch) => {
-      const { error } = await supabase.from("app_settings").upsert({ id: 1, ...p, updated_at: new Date().toISOString() });
+      if (!s) throw new Error("Perusahaan tidak ditemukan");
+      const { error } = await supabase.from("companies").update(p).eq("id", s.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -65,11 +72,24 @@ function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Pengaturan Tampilan" description="Perubahan langsung diterapkan ke seluruh aplikasi dan tersimpan permanen." />
+      <PageHeader title="Pengaturan Perusahaan" description="Data perusahaan dipakai untuk tampilan aplikasi, header PDF, dan laporan." />
 
       <Card className="shadow-card border-0">
         <CardHeader>
-          <CardTitle>A. Logo Aplikasi</CardTitle>
+          <CardTitle>Data Perusahaan</CardTitle>
+          <CardDescription>Company ID: <span className="font-mono font-semibold text-primary">{s?.code ?? "-"}</span> · Paket: {s?.plan ?? "-"}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1"><Label>Nama Perusahaan</Label><Input value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Alamat</Label><Input value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} /></div>
+          <div className="space-y-1 sm:col-span-2"><Label>Informasi Perusahaan</Label><Textarea rows={3} value={info.info} onChange={(e) => setInfo({ ...info, info: e.target.value })} /></div>
+          <div className="sm:col-span-2"><Button disabled={!info.name.trim() || save.isPending} onClick={() => save.mutate({ name: info.name.trim(), address: info.address.trim() || null, info: info.info.trim() || null })}>Simpan Data Perusahaan</Button></div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-card border-0">
+        <CardHeader>
+          <CardTitle>A. Logo Perusahaan</CardTitle>
           <CardDescription>Format PNG, JPG, atau SVG. Logo transparan didukung.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-6">

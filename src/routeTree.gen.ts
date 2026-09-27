@@ -18,6 +18,7 @@ import { Route as AuthenticatedEvaluasiTrainerRouteImport } from './routes/_auth
 import { Route as AuthenticatedGrafikRouteImport } from './routes/_authenticated/grafik'
 import { Route as AuthenticatedLaporanRouteImport } from './routes/_authenticated/laporan'
 import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authenticated/pengaturan'
+import { Route as AuthenticatedPerusahaanRouteImport } from './routes/_authenticated/perusahaan'
 import { Route as AuthenticatedProgramRouteImport } from './routes/_authenticated/program'
 import { Route as AuthenticatedTrainerRouteImport } from './routes/_authenticated/trainer'
 import { Route as AuthenticatedJadwalIndexRouteImport } from './routes/_authenticated/jadwal.index'
@@ -68,6 +69,11 @@ const AuthenticatedPengaturanRoute = AuthenticatedPengaturanRouteImport.update({
   path: '/pengaturan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPerusahaanRoute = AuthenticatedPerusahaanRouteImport.update({
+  id: '/perusahaan',
+  path: '/perusahaan',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProgramRoute = AuthenticatedProgramRouteImport.update({
   id: '/program',
   path: '/program',
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
+  '/perusahaan': typeof AuthenticatedPerusahaanRoute
   '/program': typeof AuthenticatedProgramRoute
   '/trainer': typeof AuthenticatedTrainerRoute
   '/jadwal/$id': typeof AuthenticatedJadwalIdRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/grafik': typeof AuthenticatedGrafikRoute
   '/laporan': typeof AuthenticatedLaporanRoute
   '/pengaturan': typeof AuthenticatedPengaturanRoute
+  '/perusahaan': typeof AuthenticatedPerusahaanRoute
   '/program': typeof AuthenticatedProgramRoute
   '/trainer': typeof AuthenticatedTrainerRoute
   '/': typeof AuthenticatedIndexRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/_authenticated/grafik': typeof AuthenticatedGrafikRoute
   '/_authenticated/laporan': typeof AuthenticatedLaporanRoute
   '/_authenticated/pengaturan': typeof AuthenticatedPengaturanRoute
+  '/_authenticated/perusahaan': typeof AuthenticatedPerusahaanRoute
   '/_authenticated/program': typeof AuthenticatedProgramRoute
   '/_authenticated/trainer': typeof AuthenticatedTrainerRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
+    | '/perusahaan'
     | '/program'
     | '/trainer'
     | '/jadwal/$id'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/grafik'
     | '/laporan'
     | '/pengaturan'
+    | '/perusahaan'
     | '/program'
     | '/trainer'
     | '/'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/_authenticated/grafik'
     | '/_authenticated/laporan'
     | '/_authenticated/pengaturan'
+    | '/_authenticated/perusahaan'
     | '/_authenticated/program'
     | '/_authenticated/trainer'
     | '/_authenticated/'
@@ -252,6 +264,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPengaturanRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/perusahaan': {
+      id: '/_authenticated/perusahaan'
+      path: '/perusahaan'
+      fullPath: '/perusahaan'
+      preLoaderRoute: typeof AuthenticatedPerusahaanRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/program': {
       id: '/_authenticated/program'
       path: '/program'
@@ -288,6 +307,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGrafikRoute: typeof AuthenticatedGrafikRoute
   AuthenticatedLaporanRoute: typeof AuthenticatedLaporanRoute
   AuthenticatedPengaturanRoute: typeof AuthenticatedPengaturanRoute
+  AuthenticatedPerusahaanRoute: typeof AuthenticatedPerusahaanRoute
   AuthenticatedProgramRoute: typeof AuthenticatedProgramRoute
   AuthenticatedTrainerRoute: typeof AuthenticatedTrainerRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
@@ -300,6 +320,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGrafikRoute: AuthenticatedGrafikRoute,
   AuthenticatedLaporanRoute: AuthenticatedLaporanRoute,
   AuthenticatedPengaturanRoute: AuthenticatedPengaturanRoute,
+  AuthenticatedPerusahaanRoute: AuthenticatedPerusahaanRoute,
   AuthenticatedProgramRoute: AuthenticatedProgramRoute,
   AuthenticatedTrainerRoute: AuthenticatedTrainerRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,

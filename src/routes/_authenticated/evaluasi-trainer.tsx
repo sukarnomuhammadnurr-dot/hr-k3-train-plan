@@ -16,8 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { trainersQuery } from "@/lib/queries";
-import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, POSITIVE_CATS, NEGATIVE_CATS, aspectsOf, evalMaterials, yearOptions } from "@/lib/evaluation";
-import { captureNode, exportExcel, exportPdf } from "@/lib/export";
+import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, POSITIVE_CATS, NEGATIVE_CATS, LEGACY_CATS, evalCategories, aspectsOf, evalMaterials, yearOptions } from "@/lib/evaluation";
+import { EvalReportDialog, MONTHS, rowRating, type EvalRow } from "@/components/EvalReportDialog";
+import { useSettings } from "@/lib/appearance";
 
 export const Route = createFileRoute("/_authenticated/evaluasi-trainer")({
   head: () => ({
@@ -33,18 +34,9 @@ export const Route = createFileRoute("/_authenticated/evaluasi-trainer")({
   component: EvalAdmin,
 });
 
-const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const avgOf = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const fmt = (n: number) => (n ? n.toFixed(1) : "-");
-
-type Row = {
-  id: string; created_at: string; trainer_id: string | null; trainer_name: string; sentiment: string; category: string;
-  comment: string | null; rating: number | null; material_name: string | null; materials?: string[] | null; aspects?: unknown;
-};
-const rowRating = (r: Row) => {
-  const v = Object.values(aspectsOf(r)).filter((x): x is number => !!x);
-  return v.length ? avgOf(v) : r.rating ?? 0;
-};
+type Row = EvalRow;
 
 function EvalAdmin() {
   const { data: trainers = [] } = useQuery(trainersQuery);
@@ -67,14 +59,16 @@ function EvalAdmin() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const chartRef = useRef<HTMLDivElement>(null);
-  const url = typeof window !== "undefined" ? `${window.location.origin}/evaluasi` : "/evaluasi";
+  const company = useSettings();
+  const [report, setReport] = useState<null | "custom" | "monthly">(null);
+  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/evaluasi?c=${company?.code ?? ""}`;
 
   const filtered = useMemo(() => rows.filter((r) => {
     const d = new Date(r.created_at);
     const ds = r.created_at.slice(0, 10);
     if (trainer !== "all" && r.trainer_id !== trainer) return false;
     if (mat !== "all" && !evalMaterials(r).includes(mat)) return false;
-    if (cat !== "all" && r.category !== cat) return false;
+    if (cat !== "all" && !evalCategories(r).includes(cat)) return false;
     if (sent !== "all" && r.sentiment !== sent) return false;
     if (minRating !== "all" && Math.round(rowRating(r)) !== Number(minRating)) return false;
     if (year !== "all" && d.getFullYear() !== Number(year)) return false;
@@ -114,39 +108,8 @@ function EvalAdmin() {
 
   const years = yearOptions(rows.map((r) => new Date(r.created_at).getFullYear()));
   const period = `${month === "all" ? "Semua bulan" : MONTHS[Number(month)]} ${year === "all" ? "" : year}`.trim();
-  const fname = `Evaluasi_Trainer_${new Date().toISOString().slice(0, 10)}`;
   const matsText = (r: Row) => evalMaterials(r).join(", ");
-
-  const onExcel = () => exportExcel(fname, [
-    { name: "Ringkasan", rows: [["Trainer", "Jumlah Evaluasi", "Rating rata-rata", "% Positif", "% Negatif", ...ASPECTS.map((a) => `${a.label} (%)`)],
-      ...perTrainer.map((p) => [p.name, p.total, p.avg, p.pctPos, p.pctNeg, ...ASPECTS.map((a) => p.aspectPct[a.key] || "")])] },
-    { name: "Per Materi", rows: [["Trainer", "Materi", "Jumlah", "Rating"],
-      ...perTrainer.flatMap((p) => p.matRatings.map((m) => [p.name, m.name, m.count, fmt(m.avg)]))] },
-    { name: "Riwayat", rows: [["Tanggal", "Trainer", "Materi", "Rating", "Jenis", "Kategori", "Komentar"],
-      ...filtered.map((r) => [new Date(r.created_at).toLocaleString("id-ID"), r.trainer_name, matsText(r), fmt(rowRating(r)), r.sentiment, r.category, r.comment ?? ""])] },
-  ]);
-
-  const onPdf = async () => {
-    const img = chartRef.current ? await captureNode(chartRef.current) : undefined;
-    const sel = trainer === "all" ? "Semua Trainer" : trainers.find((t) => t.id === trainer)?.name ?? "-";
-    const saran = perTrainer.flatMap((p) => {
-      const weak = ASPECTS.filter((a) => p.aspectPct[a.key]).sort((a, b) => p.aspectPct[a.key]! - p.aspectPct[b.key]!)[0];
-      const out: (string | number)[][] = [];
-      if (weak && p.aspectPct[weak.key]! < 90) out.push([p.name, `Tingkatkan aspek "${weak.label}" (${p.aspectPct[weak.key]!}%)`]);
-      if (p.pctNeg >= 30) out.push([p.name, `Komentar negatif ${p.pctNeg}% — tinjau masukan peserta`]);
-      return out;
-    });
-    exportPdf(fname, "LAPORAN KINERJA TRAINER",
-      `Trainer: ${sel} · Periode: ${period} · Jumlah evaluasi: ${filtered.length} · Rating rata-rata: ${fmt(avg)}/5 · ${pct(pos)}% positif`, [
-      { heading: "Kinerja per Trainer", head: ["Trainer", "Evaluasi", "Rating", "% Positif", "% Negatif", ...ASPECTS.map((a) => a.label.split(" ")[0] ?? a.label)],
-        body: perTrainer.map((p) => [p.name, p.total, p.avg, `${p.pctPos}%`, `${p.pctNeg}%`, ...ASPECTS.map((a) => (p.aspectPct[a.key] ? `${p.aspectPct[a.key]}%` : "-"))]) },
-      { heading: "Materi yang Dievaluasi", head: ["Trainer", "Materi", "Jumlah", "Rating"],
-        body: perTrainer.flatMap((p) => p.matRatings.map((m) => [p.name, m.name, m.count, fmt(m.avg)])) },
-      { heading: "Komentar Peserta", head: ["Tanggal", "Trainer", "Materi", "Jenis", "Kategori", "Komentar"],
-        body: filtered.filter((r) => r.comment).map((r) => [r.created_at.slice(0, 10), r.trainer_name, matsText(r), r.sentiment, r.category, r.comment ?? ""]) },
-      { heading: "Saran Perbaikan", head: ["Trainer", "Saran"], body: saran.length ? saran : [["-", "Tidak ada catatan perbaikan untuk periode ini"]] },
-    ], img);
-  };
+  const catChart = [...COMMENT_CATS, ...LEGACY_CATS].map((c) => ({ name: c, jumlah: filtered.filter((r) => evalCategories(r).includes(c)).length })).filter((c) => c.jumlah);
   const downloadQr = () => {
     const c = document.getElementById("eval-qr") as HTMLCanvasElement | null;
     if (!c) return;
@@ -166,17 +129,18 @@ function EvalAdmin() {
     <div className="space-y-4">
       <PageHeader title="Evaluasi Trainer" description="Penilaian kinerja trainer dari masukan peserta training."
         actions={<div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="gap-2" onClick={onExcel}><FileSpreadsheet className="h-4 w-4" /> Excel</Button>
-          <Button className="gap-2" onClick={onPdf}><FileText className="h-4 w-4" /> Download Laporan Evaluasi Trainer</Button>
+          <Button variant="outline" className="gap-2" onClick={() => setReport("monthly")}><FileSpreadsheet className="h-4 w-4" /> Generate Laporan Bulanan</Button>
+          <Button className="gap-2" onClick={() => setReport("custom")}><FileText className="h-4 w-4" /> Download Laporan Evaluasi</Button>
         </div>} />
 
+      <EvalReportDialog key={report ?? "none"} open={!!report} onOpenChange={(v) => !v && setReport(null)} rows={rows} trainers={trainers} monthly={report === "monthly"} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="shadow-card border-0 lg:col-span-2">
           <CardHeader><CardTitle className="text-base">Filter</CardTitle></CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
             {sel("Trainer", trainer, setTrainer, [["all", "Semua trainer"], ...trainers.map((t) => [t.id, t.name] as [string, string])])}
             {sel("Materi", mat, setMat, [["all", "Semua materi"], ...EVAL_MATERIALS.map((m) => [m, m] as [string, string])])}
-            {sel("Kategori", cat, setCat, [["all", "Semua kategori"], ...[...COMMENT_CATS, ...POSITIVE_CATS, ...NEGATIVE_CATS].map((c) => [c, c] as [string, string])])}
+            {sel("Kategori", cat, setCat, [["all", "Semua kategori"], ...[...COMMENT_CATS, ...LEGACY_CATS, ...POSITIVE_CATS, ...NEGATIVE_CATS].map((c) => [c, c] as [string, string])])}
             {sel("Jenis", sent, setSent, [["all", "Semua"], ["positif", "🟢 Positif"], ["negatif", "🔴 Negatif"]])}
             {sel("Rating", minRating, setMinRating, [["all", "Semua"], ...[5, 4, 3, 2, 1].map((n) => [String(n), "★".repeat(n)] as [string, string])])}
             {sel("Bulan", month, setMonth, [["all", "Semua"], ...MONTHS.map((m, i) => [String(i), m] as [string, string])])}
@@ -214,6 +178,9 @@ function EvalAdmin() {
         <Card className="shadow-card border-0 lg:col-span-2"><CardHeader><CardTitle className="text-base">Penilaian per Aspek (%)</CardTitle></CardHeader>
           <CardContent className="h-80"><ResponsiveContainer><BarChart data={aspectChart}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" fontSize={11} /><YAxis unit="%" domain={[0, 100]} /><Tooltip /><Legend />
             {ASPECTS.map((a, i) => <Bar key={a.key} dataKey={a.key} name={a.label} fill={ASPECT_COLORS[i]} />)}</BarChart></ResponsiveContainer></CardContent></Card>
+        <Card className="shadow-card border-0 lg:col-span-2"><CardHeader><CardTitle className="text-base">Jumlah Komentar per Kategori</CardTitle></CardHeader>
+          <CardContent className="h-72"><ResponsiveContainer><BarChart data={catChart}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" fontSize={10} /><YAxis allowDecimals={false} /><Tooltip />
+            <Bar dataKey="jumlah" name="Komentar" fill="var(--chart-2)" /></BarChart></ResponsiveContainer></CardContent></Card>
       </div>
 
       <Card className="shadow-card border-0"><CardHeader><CardTitle className="text-base">Ringkasan per Trainer & Materi</CardTitle></CardHeader>
@@ -251,7 +218,7 @@ function EvalAdmin() {
                   <td className="pr-3 font-medium">{r.trainer_name}</td>
                   <td className="pr-3 text-xs">{matsText(r) || "-"}</td>
                   <td className="whitespace-nowrap pr-3">{rowRating(r) ? `★ ${fmt(rowRating(r))}` : "-"}</td>
-                  <td className="pr-3"><Badge variant={r.sentiment === "positif" ? "default" : "destructive"}>{r.category}</Badge></td>
+                  <td className="pr-3"><div className="flex flex-wrap gap-1">{evalCategories(r).map((c) => <Badge key={c} variant={r.sentiment === "positif" ? "default" : "destructive"}>{c}</Badge>)}</div></td>
                   <td className="text-foreground/80">{r.comment ?? "-"}</td>
                 </tr>
               ))}

@@ -1,15 +1,21 @@
 export const COMMENT_CATS = [
   "Penyampaian Materi",
   "Penguasaan Materi",
-  "Sikap Trainer",
-  "Waktu Training",
-  "Media Presentasi",
-  "Praktik Lapangan",
+  "Interaksi dengan Peserta",
+  "Contoh Praktik Lapangan",
+  "Kedisiplinan Waktu",
+  "Media Pembelajaran",
+  "Kejelasan Materi",
   "Lainnya",
 ];
 // Legacy categories kept for filtering old data
+export const LEGACY_CATS = ["Sikap Trainer", "Waktu Training", "Media Presentasi", "Praktik Lapangan"];
 export const POSITIVE_CATS = ["Penyampaian materi jelas", "Trainer interaktif", "Mudah dipahami", "Disiplin", "Penguasaan materi baik"];
 export const NEGATIVE_CATS = ["Materi kurang jelas", "Penyampaian terlalu cepat", "Kurang interaksi", "Kurang contoh praktek", "Masukan lainnya"];
+
+/** All categories of one evaluation (multi-select array, falling back to the old single category). */
+export const evalCategories = (r: { categories?: string[] | null; category?: string | null }) =>
+  r.categories && r.categories.length ? r.categories : r.category ? [r.category] : [];
 
 export const ASPECTS = [
   { key: "penguasaan", label: "Penguasaan Materi" },
