@@ -30,6 +30,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("in");
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: window.location.origin, data: { company_name: company.trim() } },
         });
         if (error) throw error;
         toast.success("Cek email Anda untuk konfirmasi akun, lalu masuk.");
@@ -89,6 +90,13 @@ function AuthPage() {
             </div>
           </div>
           <form onSubmit={submit} className="space-y-3">
+            {mode === "up" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="company">Nama Perusahaan</Label>
+                <Input id="company" required placeholder="PT Contoh Sejahtera" value={company} onChange={(e) => setCompany(e.target.value)} />
+                <p className="text-xs text-muted-foreground">Perusahaan baru otomatis mendapat Company ID, dan Anda menjadi admin-nya.</p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
