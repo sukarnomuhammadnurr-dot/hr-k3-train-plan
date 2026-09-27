@@ -38,11 +38,81 @@ export type Database = {
         }
         Relationships: []
       }
+      companies: {
+        Row: {
+          address: string | null
+          code: string
+          cover_url: string | null
+          created_at: string
+          id: string
+          info: string | null
+          is_active: boolean
+          logo_url: string | null
+          name: string
+          plan: string
+          theme_color: string | null
+        }
+        Insert: {
+          address?: string | null
+          code: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          info?: string | null
+          is_active?: boolean
+          logo_url?: string | null
+          name: string
+          plan?: string
+          theme_color?: string | null
+        }
+        Update: {
+          address?: string | null
+          code?: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          info?: string | null
+          is_active?: boolean
+          logo_url?: string | null
+          name?: string
+          plan?: string
+          theme_color?: string | null
+        }
+        Relationships: []
+      }
+      company_members: {
+        Row: {
+          company_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       evaluations: {
         Row: {
           aspects: Json | null
+          categories: string[]
           category: string
           comment: string | null
+          company_id: string
           created_at: string
           id: string
           material_name: string | null
@@ -54,8 +124,10 @@ export type Database = {
         }
         Insert: {
           aspects?: Json | null
+          categories?: string[]
           category: string
           comment?: string | null
+          company_id: string
           created_at?: string
           id?: string
           material_name?: string | null
@@ -67,8 +139,10 @@ export type Database = {
         }
         Update: {
           aspects?: Json | null
+          categories?: string[]
           category?: string
           comment?: string | null
+          company_id?: string
           created_at?: string
           id?: string
           material_name?: string | null
@@ -79,6 +153,13 @@ export type Database = {
           trainer_name?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "evaluations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "evaluations_trainer_id_fkey"
             columns: ["trainer_id"]
@@ -91,6 +172,7 @@ export type Database = {
       materials: {
         Row: {
           class_scope: string | null
+          company_id: string
           created_at: string
           end_time: string
           id: string
@@ -104,6 +186,7 @@ export type Database = {
         }
         Insert: {
           class_scope?: string | null
+          company_id?: string
           created_at?: string
           end_time: string
           id?: string
@@ -117,6 +200,7 @@ export type Database = {
         }
         Update: {
           class_scope?: string | null
+          company_id?: string
           created_at?: string
           end_time?: string
           id?: string
@@ -130,6 +214,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "materials_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "materials_next_material_id_fkey"
             columns: ["next_material_id"]
             isOneToOne: false
@@ -138,9 +229,22 @@ export type Database = {
           },
         ]
       }
+      platform_admins: {
+        Row: {
+          user_id: string
+        }
+        Insert: {
+          user_id: string
+        }
+        Update: {
+          user_id?: string
+        }
+        Relationships: []
+      }
       schedule_sessions: {
         Row: {
           class_label: string
+          company_id: string
           created_at: string
           day_index: number
           end_time: string
@@ -157,6 +261,7 @@ export type Database = {
         }
         Insert: {
           class_label?: string
+          company_id?: string
           created_at?: string
           day_index: number
           end_time: string
@@ -173,6 +278,7 @@ export type Database = {
         }
         Update: {
           class_label?: string
+          company_id?: string
           created_at?: string
           day_index?: number
           end_time?: string
@@ -188,6 +294,13 @@ export type Database = {
           trainer_name?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "schedule_sessions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "schedule_sessions_schedule_id_fkey"
             columns: ["schedule_id"]
@@ -207,6 +320,7 @@ export type Database = {
       schedules: {
         Row: {
           class_count: number
+          company_id: string
           created_at: string
           days: number
           id: string
@@ -215,6 +329,7 @@ export type Database = {
         }
         Insert: {
           class_count?: number
+          company_id?: string
           created_at?: string
           days: number
           id?: string
@@ -223,17 +338,27 @@ export type Database = {
         }
         Update: {
           class_count?: number
+          company_id?: string
           created_at?: string
           days?: number
           id?: string
           start_date?: string
           title?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "schedules_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       session_history: {
         Row: {
           class_label: string | null
+          company_id: string
           created_at: string
           id: string
           material_name: string | null
@@ -246,6 +371,7 @@ export type Database = {
         }
         Insert: {
           class_label?: string | null
+          company_id?: string
           created_at?: string
           id?: string
           material_name?: string | null
@@ -258,6 +384,7 @@ export type Database = {
         }
         Update: {
           class_label?: string | null
+          company_id?: string
           created_at?: string
           id?: string
           material_name?: string | null
@@ -269,6 +396,13 @@ export type Database = {
           session_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "session_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "session_history_schedule_id_fkey"
             columns: ["schedule_id"]
@@ -287,6 +421,7 @@ export type Database = {
       }
       trainers: {
         Row: {
+          company_id: string
           created_at: string
           id: string
           name: string
@@ -294,6 +429,7 @@ export type Database = {
           status: string
         }
         Insert: {
+          company_id?: string
           created_at?: string
           id?: string
           name: string
@@ -301,13 +437,22 @@ export type Database = {
           status?: string
         }
         Update: {
+          company_id?: string
           created_at?: string
           id?: string
           name?: string
           photo_url?: string | null
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "trainers_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -332,6 +477,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_company_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -339,6 +485,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_super_admin: { Args: never; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
