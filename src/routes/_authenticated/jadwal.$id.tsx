@@ -1,21 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, FileSpreadsheet, FileText, Printer, UserRoundPen, History, AlertTriangle, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, FileText, Printer, UserRoundPen, History, AlertTriangle, Download, CalendarDays } from "lucide-react";
 import { TrainerAvatar, useSettings } from "@/lib/appearance";
 import { PageHeader } from "@/components/AppLayout";
 import { StatusBadge } from "@/components/StatusBadge";
+import { DocFooter, DocHeader, DocumentPreview } from "@/components/DocumentPreview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDate, historyQuery, scheduleSessionsQuery, schedulesQuery, trainersQuery } from "@/lib/queries";
-import { exportExcel, exportPdf, exportWebViewPdf } from "@/lib/export";
+import { formatDate, formatLongDate, historyQuery, scheduleSessionsQuery, schedulesQuery, trainersQuery } from "@/lib/queries";
+import { exportExcel } from "@/lib/export";
+import { addDays } from "@/lib/scheduler";
 import type { ScheduleSession } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/jadwal/$id")({
@@ -41,8 +44,10 @@ function JadwalDetail() {
   const { data: history = [] } = useQuery(historyQuery(id));
   const [editing, setEditing] = useState<ScheduleSession | null>(null);
   const [newTrainerId, setNewTrainerId] = useState<string>("");
-  const [isExportingWebPdf, setIsExportingWebPdf] = useState(false);
-  const exportPagesRef = useRef<Record<number, HTMLDivElement | null>>({});
+  const [preview, setPreview] = useState(false);
+  const [editInfo, setEditInfo] = useState(false);
+  const [infoTitle, setInfoTitle] = useState("");
+  const [infoDate, setInfoDate] = useState("");
 
   const days = [...new Set(sessions.map((s) => s.day_index))].sort((a, b) => a - b);
   const classes = [...new Set(sessions.map((s) => s.class_label))].sort();
@@ -96,30 +101,44 @@ function JadwalDetail() {
   const head = ["Tanggal", "Kelas", "Jam", "Materi", "Pemateri"];
   const filename = (schedule?.title ?? "jadwal").replace(/[^\w-]+/g, "_");
   const perTrainer = trainers.map((t) => [t.name, sessions.filter((s) => s.trainer_id === t.id).length]);
+  const dates = [...new Set(sessions.map((s) => s.session_date))].sort();
+  const period = dates.length ? (dates.length > 1 ? `${formatDate(dates[0]!)} – ${formatDate(dates[dates.length - 1]!)}` : formatDate(dates[0]!)) : schedule ? formatDate(schedule.start_date) : "";
 
   const onExcel = () =>
     exportExcel(filename, [
-      { name: "Jadwal", rows: [head, ...rows] },
+      { name: "Jadwal", rows: [[appSettings?.name ?? "TrainPlan"], ["Jadwal Training", schedule?.title ?? ""], ["Periode", period], [], head, ...rows] },
       { name: "Sesi per Trainer", rows: [["Trainer", "Jumlah Sesi"], ...perTrainer] },
       { name: "History", rows: [["Waktu", "Tanggal", "Materi", "Perubahan"], ...history.map((h) => [new Date(h.created_at).toLocaleString("id-ID"), h.session_date ?? "", h.material_name ?? "", h.note])] },
     ]);
-  const onPdf = () =>
-    exportPdf(filename, schedule?.title ?? "Jadwal", `${schedule?.days} hari · ${schedule?.class_count} kelas · mulai ${schedule ? formatDate(schedule.start_date) : ""}`, [
-      { head, body: rows },
-      { heading: "Jumlah Sesi per Trainer", head: ["Trainer", "Jumlah Sesi"], body: perTrainer },
-    ]);
-  const onWebPdf = async () => {
-    setIsExportingWebPdf(true);
-    try {
-      const pages = days.map((day) => exportPagesRef.current[day]).filter((page): page is HTMLDivElement => Boolean(page));
-      await exportWebViewPdf(filename, pages);
-      toast.success("PDF tampilan web berhasil diunduh");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "PDF gagal dibuat");
-    } finally {
-      setIsExportingWebPdf(false);
-    }
-  };
+  const openPreview = () => setPreview(true);
+  const openInfo = () => { setInfoTitle(schedule?.title ?? ""); setInfoDate(schedule?.start_date ?? ""); setEditInfo(true); };
+
+  const saveInfo = useMutation({
+    mutationFn: async () => {
+      if (!schedule) return;
+      const delta = Math.round((Date.parse(infoDate + "T00:00:00Z") - Date.parse(schedule.start_date + "T00:00:00Z")) / 86400000);
+      const { error } = await supabase.from("schedules").update({ title: infoTitle || schedule.title, start_date: infoDate }).eq("id", id);
+      if (error) throw error;
+      if (delta !== 0) {
+        for (const s of sessions) {
+          const { error: e } = await supabase.from("schedule_sessions").update({ session_date: addDays(s.session_date, delta) }).eq("id", s.id);
+          if (e) throw e;
+        }
+        await supabase.from("session_history").insert({
+          schedule_id: id,
+          note: `Tanggal jadwal diubah dari ${formatLongDate(schedule.start_date)} menjadi ${formatLongDate(infoDate)}`,
+        });
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["schedules"] });
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      qc.invalidateQueries({ queryKey: ["history"] });
+      toast.success("Informasi jadwal disimpan");
+      setEditInfo(false);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   if (!isLoading && !schedule && schedules.length) return <p>Jadwal tidak ditemukan.</p>;
 
@@ -130,16 +149,14 @@ function JadwalDetail() {
       </Link>
       <PageHeader
         title={schedule?.title ?? "Jadwal"}
-        description={schedule ? `${formatDate(schedule.start_date)} · ${schedule.days} hari · ${schedule.class_count} kelas` : undefined}
+        description={schedule ? `${period} · ${days.length} hari · ${schedule.class_count} kelas` : undefined}
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={onExcel} className="gap-2"><FileSpreadsheet className="h-4 w-4 text-success" /> Export Excel</Button>
-            <Button variant="outline" size="sm" onClick={onPdf} className="gap-2"><FileText className="h-4 w-4 text-destructive" /> Export PDF</Button>
-            <Button variant="outline" size="sm" onClick={onWebPdf} disabled={isExportingWebPdf || sessions.length === 0} className="gap-2">
-              {isExportingWebPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4 text-primary" />}
-              Download PDF Tampilan Web
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-2"><Printer className="h-4 w-4" /> Print Jadwal</Button>
+            <Button variant="outline" size="sm" onClick={openInfo} className="gap-2"><CalendarDays className="h-4 w-4 text-primary" /> Edit Jadwal</Button>
+            <Button variant="outline" size="sm" onClick={openPreview} className="gap-2"><FileSpreadsheet className="h-4 w-4 text-success" /> Export Excel</Button>
+            <Button variant="outline" size="sm" onClick={openPreview} className="gap-2"><FileText className="h-4 w-4 text-destructive" /> Export PDF</Button>
+            <Button variant="outline" size="sm" onClick={openPreview} disabled={sessions.length === 0} className="gap-2"><Download className="h-4 w-4 text-primary" /> Download PDF Tampilan Web</Button>
+            <Button variant="outline" size="sm" onClick={openPreview} className="gap-2"><Printer className="h-4 w-4" /> Print Jadwal</Button>
           </>
         }
       />
@@ -211,41 +228,29 @@ function JadwalDetail() {
         })}
       </div>
 
-      <div className="pointer-events-none fixed left-[-12000px] top-0" aria-hidden="true">
-        {days.map((d) => {
+      <DocumentPreview
+        open={preview}
+        onOpenChange={setPreview}
+        title="Jadwal Training"
+        filename={filename}
+        defaultFormat={{ size: "a4", orientation: "landscape", margin: "normal" }}
+        onExcel={onExcel}
+        summary={<>Periode: <b>{period}</b> · {days.length} hari · {classes.length} kelas · {new Set(sessions.map((s) => s.trainer_id).filter(Boolean)).size} trainer</>}
+      >
+        {() => days.map((d) => {
           const daySessions = sessions.filter((s) => s.day_index === d);
           const date = daySessions[0]?.session_date ?? "";
           return (
-            <div
-              key={`pdf-${d}`}
-              ref={(node) => { exportPagesRef.current[d] = node; }}
-              className="w-[1120px] bg-background p-8 text-foreground"
-            >
-              <div className="mb-6 overflow-hidden rounded-lg bg-primary-deep px-7 py-6 text-primary-foreground">
-                <div className="flex items-center justify-between gap-8">
-                  <div>
-                    <div className="mb-3 flex items-center gap-3">
-                      {appSettings?.logo_url ? <img src={appSettings.logo_url} alt="Logo" className="h-10 w-10 object-contain" /> : <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-foreground text-sm font-bold text-primary-deep">TP</span>}
-                      <div>
-                        <p className="text-lg font-bold">TrainPlan</p>
-                        <p className="text-xs text-primary-foreground/80">Training Scheduler K3 / HSE</p>
-                      </div>
-                    </div>
-                    <h1 className="text-2xl font-bold">Jadwal Training</h1>
-                    <p className="mt-1 text-sm text-primary-foreground/85">{schedule?.title ?? "Jadwal"}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold">{schedule ? `${schedule.days} hari · ${schedule.class_count} kelas` : ""}</p>
-                    <p className="mt-1 text-xs text-primary-foreground/80">Mulai {schedule ? formatDate(schedule.start_date) : ""}</p>
-                  </div>
-                </div>
-              </div>
-
+            <div key={`pdf-${d}`} data-doc-page className="bg-background p-8 text-foreground">
+              <DocHeader
+                title="Jadwal Training"
+                subtitle={schedule?.title}
+                right={<><p className="font-semibold">Periode</p><p className="text-muted-foreground">{period}</p><p className="text-xs text-muted-foreground">{classes.length} kelas</p></>}
+              />
               <div className="mb-3 flex items-center gap-3">
                 <span className="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">Hari {d + 1}</span>
                 <span className="text-base font-bold">{formatDate(date)}</span>
               </div>
-
               <div className={`grid gap-4 ${classes.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
                 {classes.map((c) => (
                   <div key={`pdf-${d}-${c}`} className="overflow-hidden rounded-lg border bg-card">
@@ -255,7 +260,7 @@ function JadwalDetail() {
                         <tr className="border-b">
                           <th className="w-28 px-4 py-3 text-xs font-semibold">Jam</th>
                           <th className="px-4 py-3 text-xs font-semibold">Materi</th>
-                          <th className="w-44 px-4 py-3 text-xs font-semibold">Pemateri</th>
+                          <th className="w-48 px-4 py-3 text-xs font-semibold">Pemateri</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -279,15 +284,35 @@ function JadwalDetail() {
                   </div>
                 ))}
               </div>
-
-              <div className="mt-5 flex items-center justify-between border-t pt-3 text-[11px] text-muted-foreground">
-                <span>Dokumen jadwal training perusahaan</span>
-                <span>TrainPlan · Halaman {d + 1} dari {days.length}</span>
-              </div>
+              <DocFooter />
             </div>
           );
         })}
-      </div>
+      </DocumentPreview>
+
+      <Dialog open={editInfo} onOpenChange={setEditInfo}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Informasi Jadwal</DialogTitle>
+            <DialogDescription>Ubah judul dan tanggal mulai. Semua hari jadwal ikut bergeser, hari otomatis mengikuti tanggal.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5"><Label>Judul Jadwal</Label><Input value={infoTitle} onChange={(e) => setInfoTitle(e.target.value)} /></div>
+            <div className="space-y-1.5">
+              <Label>Tanggal Mulai</Label>
+              <Input type="date" value={infoDate} onChange={(e) => setInfoDate(e.target.value)} />
+              {infoDate && <p className="text-sm font-medium text-primary">{formatLongDate(infoDate)}</p>}
+            </div>
+            {schedule && infoDate && infoDate !== schedule.start_date && (
+              <p className="rounded-md bg-muted p-2 text-xs">
+                Sebelumnya: {formatLongDate(schedule.start_date)} → Menjadi: {formatLongDate(infoDate)}
+              </p>
+            )}
+            <Button className="w-full" disabled={!infoDate || saveInfo.isPending} onClick={() => saveInfo.mutate()}>Simpan Perubahan</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
 
       <Card className="shadow-card mt-8 border-0">
         <CardHeader><CardTitle className="flex items-center gap-2 text-base"><History className="h-4 w-4 text-primary" /> History Perubahan Pemateri</CardTitle></CardHeader>

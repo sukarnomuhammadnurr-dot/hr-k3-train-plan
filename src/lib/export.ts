@@ -126,3 +126,71 @@ export async function exportLongPdf(filename: string, nodes: HTMLElement[]) {
   }
   doc.save(`${filename}.pdf`);
 }
+
+// ================= Unified document engine (Preview = PDF = Print) =================
+export type PaperSize = "a4" | "f4" | "letter";
+export type DocFormat = { size: PaperSize; orientation: "portrait" | "landscape"; margin: "normal" | "sempit" };
+const PAPER: Record<PaperSize, [number, number]> = { a4: [210, 297], f4: [215, 330], letter: [215.9, 279.4] };
+
+/** Render each [data-doc-page] node into a jsPDF; tall nodes are split over several pages. */
+export async function buildPdf(nodes: HTMLElement[], fmt: DocFormat) {
+  if (!nodes.length) throw new Error("Dokumen belum siap");
+  const [a, b] = PAPER[fmt.size];
+  const format: [number, number] = [a, b];
+  const doc = new jsPDF({ orientation: fmt.orientation, unit: "mm", format });
+  const pw = doc.internal.pageSize.getWidth();
+  const ph = doc.internal.pageSize.getHeight();
+  const m = fmt.margin === "normal" ? 12 : 6;
+  const w = pw - m * 2;
+  const usable = ph - m * 2;
+  let first = true;
+  let pageNo = 0;
+  for (const node of nodes) {
+    const img = await toPng(node, { backgroundColor: "#ffffff", cacheBust: true, pixelRatio: 2, width: node.offsetWidth, height: node.offsetHeight });
+    let dw = w;
+    let h = (node.offsetHeight * dw) / node.offsetWidth;
+    // Fit short pages entirely on one sheet (shrink) when they only slightly overflow
+    if (h > usable && h < usable * 1.25) { dw = (w * usable) / h; h = usable; }
+    const x = m + (w - dw) / 2;
+    for (let y = 0; y < h - 0.5; y += usable) {
+      if (!first) doc.addPage(format, fmt.orientation);
+      first = false;
+      pageNo++;
+      doc.addImage(img, "PNG", x, m - y, dw, h, undefined, "FAST");
+      doc.setFillColor(255, 255, 255);
+      doc.rect(0, 0, pw, m, "F");
+      doc.rect(0, ph - m, pw, m, "F");
+    }
+  }
+  const total = pageNo;
+  for (let i = 1; i <= total; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(120);
+    doc.text(`Halaman ${i} dari ${total}`, pw - m, ph - m / 2 + 1, { align: "right" });
+  }
+  return doc;
+}
+
+export async function savePdf(filename: string, nodes: HTMLElement[], fmt: DocFormat) {
+  (await buildPdf(nodes, fmt)).save(`${filename}.pdf`);
+}
+
+/** Print exactly the generated PDF (no sidebar/menus), via a hidden iframe. */
+export async function printPdf(nodes: HTMLElement[], fmt: DocFormat) {
+  const doc = await buildPdf(nodes, fmt);
+  const url = URL.createObjectURL(doc.output("blob"));
+  const iframe = document.createElement("iframe");
+  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  iframe.src = url;
+  document.body.appendChild(iframe);
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      window.open(url, "_blank");
+    }
+    setTimeout(() => { iframe.remove(); URL.revokeObjectURL(url); }, 60_000);
+  };
+}
