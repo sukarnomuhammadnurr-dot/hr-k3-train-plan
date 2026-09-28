@@ -61,7 +61,8 @@ function EvalAdmin() {
   const chartRef = useRef<HTMLDivElement>(null);
   const company = useSettings();
   const [report, setReport] = useState<null | "custom" | "monthly">(null);
-  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/evaluasi?c=${company?.code ?? ""}`;
+  // QR memakai URL produksi yang stabil (bukan URL preview/editor) agar bisa dibuka dari HP peserta
+  const url = `https://project--d7b0f49f-ea87-438e-b92e-dee2eba275ea.lovable.app/evaluasi-peserta/${company?.code ?? ""}`;
 
   const filtered = useMemo(() => rows.filter((r) => {
     const d = new Date(r.created_at);

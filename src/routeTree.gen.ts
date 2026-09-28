@@ -21,6 +21,7 @@ import { Route as AuthenticatedPengaturanRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPerusahaanRouteImport } from './routes/_authenticated/perusahaan'
 import { Route as AuthenticatedProgramRouteImport } from './routes/_authenticated/program'
 import { Route as AuthenticatedTrainerRouteImport } from './routes/_authenticated/trainer'
+import { Route as EvaluasiPesertaCompanyIdRouteImport } from './routes/evaluasi-peserta.$companyId'
 import { Route as AuthenticatedJadwalIndexRouteImport } from './routes/_authenticated/jadwal.index'
 import { Route as AuthenticatedJadwalIdRouteImport } from './routes/_authenticated/jadwal.$id'
 
@@ -84,6 +85,12 @@ const AuthenticatedTrainerRoute = AuthenticatedTrainerRouteImport.update({
   path: '/trainer',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const EvaluasiPesertaCompanyIdRoute =
+  EvaluasiPesertaCompanyIdRouteImport.update({
+    id: '/evaluasi-peserta/$companyId',
+    path: '/evaluasi-peserta/$companyId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedJadwalIndexRoute =
   AuthenticatedJadwalIndexRouteImport.update({
     id: '/jadwal/',
@@ -108,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/perusahaan': typeof AuthenticatedPerusahaanRoute
   '/program': typeof AuthenticatedProgramRoute
   '/trainer': typeof AuthenticatedTrainerRoute
+  '/evaluasi-peserta/$companyId': typeof EvaluasiPesertaCompanyIdRoute
   '/jadwal/$id': typeof AuthenticatedJadwalIdRoute
   '/jadwal/': typeof AuthenticatedJadwalIndexRoute
 }
@@ -122,6 +130,7 @@ export interface FileRoutesByTo {
   '/perusahaan': typeof AuthenticatedPerusahaanRoute
   '/program': typeof AuthenticatedProgramRoute
   '/trainer': typeof AuthenticatedTrainerRoute
+  '/evaluasi-peserta/$companyId': typeof EvaluasiPesertaCompanyIdRoute
   '/': typeof AuthenticatedIndexRoute
   '/jadwal/$id': typeof AuthenticatedJadwalIdRoute
   '/jadwal': typeof AuthenticatedJadwalIndexRoute
@@ -139,6 +148,7 @@ export interface FileRoutesById {
   '/_authenticated/perusahaan': typeof AuthenticatedPerusahaanRoute
   '/_authenticated/program': typeof AuthenticatedProgramRoute
   '/_authenticated/trainer': typeof AuthenticatedTrainerRoute
+  '/evaluasi-peserta/$companyId': typeof EvaluasiPesertaCompanyIdRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/jadwal/$id': typeof AuthenticatedJadwalIdRoute
   '/_authenticated/jadwal/': typeof AuthenticatedJadwalIndexRoute
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/perusahaan'
     | '/program'
     | '/trainer'
+    | '/evaluasi-peserta/$companyId'
     | '/jadwal/$id'
     | '/jadwal/'
   fileRoutesByTo: FileRoutesByTo
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/perusahaan'
     | '/program'
     | '/trainer'
+    | '/evaluasi-peserta/$companyId'
     | '/'
     | '/jadwal/$id'
     | '/jadwal'
@@ -187,6 +199,7 @@ export interface FileRouteTypes {
     | '/_authenticated/perusahaan'
     | '/_authenticated/program'
     | '/_authenticated/trainer'
+    | '/evaluasi-peserta/$companyId'
     | '/_authenticated/'
     | '/_authenticated/jadwal/$id'
     | '/_authenticated/jadwal/'
@@ -197,6 +210,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   EvaluasiRoute: typeof EvaluasiRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  EvaluasiPesertaCompanyIdRoute: typeof EvaluasiPesertaCompanyIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -285,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrainerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/evaluasi-peserta/$companyId': {
+      id: '/evaluasi-peserta/$companyId'
+      path: '/evaluasi-peserta/$companyId'
+      fullPath: '/evaluasi-peserta/$companyId'
+      preLoaderRoute: typeof EvaluasiPesertaCompanyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/jadwal/': {
       id: '/_authenticated/jadwal/'
       path: '/jadwal'
@@ -336,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   EvaluasiRoute: EvaluasiRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  EvaluasiPesertaCompanyIdRoute: EvaluasiPesertaCompanyIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
