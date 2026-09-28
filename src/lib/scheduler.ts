@@ -319,9 +319,9 @@ export function validateSchedule(
       const cl = list.filter((s) => s.class_label === c);
       const env = cl.filter((s) => s.role_key === "ketinggian_env");
       if (new Set(env.map((s) => s.trainer_id)).size > 1) pairing.push(`Ketinggian & Environmental beda trainer (Kelas ${c}, ${date})`);
-      const k3p = cl.filter((s) => isK3Group(s));
+      const k3p = cl.filter((s) => isK3Group({ role_key: s.role_key, name: s.material_name }));
       if (new Set(k3p.map((s) => s.trainer_id)).size > 1) pairing.push(`K3 Umum & Perilaku beda trainer (Kelas ${c}, ${date})`);
-      const sr = cl.find((s) => isSR(s));
+      const sr = cl.find((s) => isSR({ name: s.material_name }));
       const siangIds = new Set(cl.filter((s) => HEAVY_SIANG.includes(s.role_key)).map((s) => s.trainer_id));
       const hseInClass = hse && siangIds.has(hse.id);
       if (sr && !hseInClass && !siangIds.has(sr.trainer_id)) pairing.push(`Safety Riding tidak dipasangkan dengan trainer siang (Kelas ${c}, ${date})`);
