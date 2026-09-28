@@ -225,6 +225,7 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
             {mutation.isPending ? "Membuat jadwal…" : "Generate Jadwal"}
           </Button>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

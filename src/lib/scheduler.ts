@@ -256,7 +256,7 @@ export function generateSchedule(opts: {
 export interface CheckItem {
   label: string;
   ok: boolean;
-  detail?: string;
+  detail?: string | undefined;
 }
 
 /** Validation checklist shown before a generated schedule is saved. */
