@@ -71,10 +71,22 @@ export const historyQuery = (scheduleId?: string) =>
     },
   });
 
+// Dates are plain "YYYY-MM-DD" strings; format them in UTC so the day never shifts with the device time zone.
 export const formatDate = (d: string) =>
-  new Date(d + "T00:00:00").toLocaleDateString("id-ID", {
+  new Date(d + "T00:00:00Z").toLocaleDateString("id-ID", {
     weekday: "short",
     day: "2-digit",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** e.g. "Sabtu, 26 September 2026" */
+export const formatLongDate = (d: string) =>
+  new Date(d + "T00:00:00Z").toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
   });
