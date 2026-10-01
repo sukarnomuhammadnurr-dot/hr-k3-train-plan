@@ -477,6 +477,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      clear_evaluation_comments: { Args: { _ids: string[] }; Returns: number }
       current_company_id: { Args: never; Returns: string }
       has_role: {
         Args: {

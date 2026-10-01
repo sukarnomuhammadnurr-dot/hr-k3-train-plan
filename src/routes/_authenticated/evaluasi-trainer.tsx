@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
-import { Download, FileSpreadsheet, FileText, QrCode, Star, Copy } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, QrCode, Star, Copy, Trash2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -207,27 +212,73 @@ function EvalAdmin() {
         </CardContent>
       </Card>
 
-      <Card className="shadow-card border-0"><CardHeader><CardTitle className="text-base">Riwayat Evaluasi</CardTitle></CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground">
-              <th className="py-2 pr-3">Tanggal</th><th className="pr-3">Trainer</th><th className="pr-3">Materi</th><th className="pr-3">Rating</th><th className="pr-3">Kategori</th><th>Komentar</th></tr></thead>
-            <tbody>
-              {filtered.slice(0, 300).map((r) => (
-                <tr key={r.id} className="border-b align-top">
-                  <td className="whitespace-nowrap py-2 pr-3">{new Date(r.created_at).toLocaleDateString("id-ID")}</td>
-                  <td className="pr-3 font-medium">{r.trainer_name}</td>
-                  <td className="pr-3 text-xs">{matsText(r) || "-"}</td>
-                  <td className="whitespace-nowrap pr-3">{rowRating(r) ? `★ ${fmt(rowRating(r))}` : "-"}</td>
-                  <td className="pr-3"><div className="flex flex-wrap gap-1">{evalCategories(r).map((c) => <Badge key={c} variant={r.sentiment === "positif" ? "default" : "destructive"}>{c}</Badge>)}</div></td>
-                  <td className="text-foreground/80">{r.comment ?? "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {filtered.length === 0 && <p className="py-4 text-sm text-muted-foreground">Tidak ada evaluasi untuk filter ini.</p>}
-        </CardContent>
-      </Card>
+      <CommentHistory list={filtered.slice(0, 300)} matsText={matsText} empty={filtered.length === 0} />
     </div>
+  );
+}
+
+function CommentHistory({ list, matsText, empty }: { list: Row[]; matsText: (r: Row) => string; empty: boolean }) {
+  const qc = useQueryClient();
+  const [picked, setPicked] = useState<string[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const withComment = list.filter((r) => r.comment);
+  const del = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("clear_evaluation_comments", { _ids: picked });
+      if (error) throw error;
+      return data as number;
+    },
+    onSuccess: (n) => { toast.success(`${n} komentar dihapus`); setPicked([]); qc.invalidateQueries({ queryKey: ["evaluations"] }); },
+    onError: (e: Error) => toast.error(`Gagal menghapus: ${e.message}`),
+  });
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  return (
+    <Card className="shadow-card border-0">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-base">Riwayat Evaluasi</CardTitle>
+        <Button size="sm" variant="destructive" className="gap-1.5" disabled={!picked.length || del.isPending} onClick={() => setConfirm(true)}>
+          <Trash2 className="h-3.5 w-3.5" /> Hapus Komentar Terpilih{picked.length ? ` (${picked.length})` : ""}
+        </Button>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead><tr className="border-b text-left text-xs text-muted-foreground">
+            <th className="w-8 py-2 pr-2">
+              <Checkbox
+                checked={withComment.length > 0 && withComment.every((r) => picked.includes(r.id))}
+                onCheckedChange={(v) => setPicked(v ? withComment.map((r) => r.id) : [])}
+                aria-label="Pilih semua komentar"
+              />
+            </th>
+            <th className="py-2 pr-3">Tanggal</th><th className="pr-3">Trainer</th><th className="pr-3">Materi</th><th className="pr-3">Rating</th><th className="pr-3">Kategori</th><th>Komentar</th></tr></thead>
+          <tbody>
+            {list.map((r) => (
+              <tr key={r.id} className="border-b align-top">
+                <td className="py-2 pr-2">{r.comment && <Checkbox checked={picked.includes(r.id)} onCheckedChange={() => toggle(r.id)} aria-label="Pilih komentar" />}</td>
+                <td className="whitespace-nowrap py-2 pr-3">{new Date(r.created_at).toLocaleDateString("id-ID")}</td>
+                <td className="pr-3 font-medium">{r.trainer_name}</td>
+                <td className="pr-3 text-xs">{matsText(r) || "-"}</td>
+                <td className="whitespace-nowrap pr-3">{rowRating(r) ? `★ ${fmt(rowRating(r))}` : "-"}</td>
+                <td className="pr-3"><div className="flex flex-wrap gap-1">{evalCategories(r).map((c) => <Badge key={c} variant={r.sentiment === "positif" ? "default" : "destructive"}>{c}</Badge>)}</div></td>
+                <td className="text-foreground/80">{r.comment ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {empty && <p className="py-4 text-sm text-muted-foreground">Tidak ada evaluasi untuk filter ini.</p>}
+      </CardContent>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus {picked.length} komentar?</AlertDialogTitle>
+            <AlertDialogDescription>Hanya teks komentar yang dipilih yang dihapus. Rating dan data evaluasi lainnya tetap tersimpan.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={() => del.mutate()}>Ya, hapus</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
   );
 }
