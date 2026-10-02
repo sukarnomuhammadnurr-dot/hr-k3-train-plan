@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { trainersQuery } from "@/lib/queries";
 import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, POSITIVE_CATS, NEGATIVE_CATS, LEGACY_CATS, evalCategories, aspectsOf, evalMaterials, yearOptions } from "@/lib/evaluation";
 import { EvalReportDialog, MONTHS, rowRating, type EvalRow } from "@/components/EvalReportDialog";
-import { useSettings } from "@/lib/appearance";
+import { useSettings, superAdminQuery } from "@/lib/appearance";
 
 export const Route = createFileRoute("/_authenticated/evaluasi-trainer")({
   head: () => ({
@@ -44,8 +44,8 @@ const fmt = (n: number) => (n ? n.toFixed(1) : "-");
 type Row = EvalRow;
 
 function EvalAdmin() {
-  const { data: trainers = [] } = useQuery(trainersQuery);
-  const { data: rows = [] } = useQuery({
+  const { data: ownTrainers = [] } = useQuery(trainersQuery);
+  const { data: allRows = [] } = useQuery({
     queryKey: ["evaluations"],
     queryFn: async () => {
       const { data, error } = await supabase.from("evaluations").select("*").order("created_at", { ascending: false }).limit(10000);
@@ -53,6 +53,29 @@ function EvalAdmin() {
       return data as Row[];
     },
   });
+  const { data: isSuper } = useQuery(superAdminQuery);
+  const { data: companies = [] } = useQuery({
+    queryKey: ["companies-lite"],
+    enabled: !!isSuper,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("companies").select("id,code,name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const ownCompany = useSettings();
+  const [companyFilter, setCompanyFilter] = useState<string>("own");
+  const activeCompanyId = companyFilter === "own" ? ownCompany?.id : companyFilter;
+  const rows = useMemo(
+    () => allRows.filter((r) => (companyFilter === "all" ? true : (r as Row & { company_id: string }).company_id === activeCompanyId)),
+    [allRows, companyFilter, activeCompanyId],
+  );
+  const trainers = useMemo(() => {
+    if (companyFilter === "own" || activeCompanyId === ownCompany?.id) return ownTrainers;
+    const m = new Map<string, { id: string; name: string; photo_url: string | null; status: string }>();
+    for (const r of rows) if (r.trainer_id && !m.has(r.trainer_id)) m.set(r.trainer_id, { id: r.trainer_id, name: r.trainer_name, photo_url: null, status: "Aktif" });
+    return [...m.values()] as unknown as typeof ownTrainers;
+  }, [companyFilter, activeCompanyId, ownCompany?.id, ownTrainers, rows]);
   const now = new Date();
   const [trainer, setTrainer] = useState("all");
   const [mat, setMat] = useState("all");
@@ -168,6 +191,19 @@ function EvalAdmin() {
         </Card>
       </div>
 
+      {isSuper && (
+        <Card className="shadow-card border-0"><CardContent className="flex flex-wrap items-end gap-3 p-4">
+          <div className="min-w-[260px] space-y-1"><Label>Filter Perusahaan (Super Admin)</Label>
+            <Select value={companyFilter} onValueChange={(v) => { setCompanyFilter(v); setTrainer("all"); }}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="own">Perusahaan saya ({ownCompany?.code})</SelectItem>
+                <SelectItem value="all">Semua perusahaan</SelectItem>
+                {companies.filter((c) => c.id !== ownCompany?.id).map((c) => <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>)}
+              </SelectContent></Select>
+          </div>
+          <p className="text-xs text-muted-foreground">Data tiap perusahaan tetap terpisah; filter ini hanya untuk melihat.</p>
+        </CardContent></Card>
+      )}
       <div className="grid gap-4 sm:grid-cols-4">
         {[["Jumlah evaluasi", filtered.length], ["Komentar positif", `${pos} (${pct(pos)}%)`], ["Komentar negatif", `${neg} (${pct(neg)}%)`], ["Rating rata-rata", `${fmt(avg)} / 5`]].map(([l, v]) => (
           <Card key={l} className="shadow-card border-0"><CardContent className="p-5"><div className="text-xs text-muted-foreground">{l}</div><div className="mt-1 text-2xl font-bold text-primary">{v}</div></CardContent></Card>

@@ -1,0 +1,2 @@
+CREATE POLICY "super admin reads evaluations" ON public.evaluations FOR SELECT TO authenticated USING (public.is_super_admin());
+CREATE POLICY "super admin reads trainers" ON public.trainers FOR SELECT TO authenticated USING (public.is_super_admin());
