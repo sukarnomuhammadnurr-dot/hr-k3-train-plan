@@ -14,30 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      app_settings: {
-        Row: {
-          cover_url: string | null
-          id: number
-          logo_url: string | null
-          theme_color: string | null
-          updated_at: string
-        }
-        Insert: {
-          cover_url?: string | null
-          id?: number
-          logo_url?: string | null
-          theme_color?: string | null
-          updated_at?: string
-        }
-        Update: {
-          cover_url?: string | null
-          id?: number
-          logo_url?: string | null
-          theme_color?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
       companies: {
         Row: {
           address: string | null
