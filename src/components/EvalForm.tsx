@@ -90,7 +90,7 @@ export function EvalForm({ code }: { code: string }) {
     if (cats.length === 0 || !sentiment) { toast.error("Pilih minimal satu kategori dan jenis komentar"); return; }
     const vals = Object.values(aspects).filter((v): v is number => !!v);
     setBusy(true);
-    const ordered = EVAL_MATERIALS.filter((m) => mats.includes(m));
+    const ordered = MATS.filter((m) => mats.includes(m));
     const { error } = await supabase.from("evaluations").insert({
       company_id: company!.id,
       trainer_id: t.id,
@@ -152,7 +152,7 @@ export function EvalForm({ code }: { code: string }) {
               <div className="space-y-1.5">
                 <Label>Materi yang Disampaikan <span className="font-normal text-muted-foreground">(boleh lebih dari satu)</span></Label>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {EVAL_MATERIALS.map((m) => (
+                  {MATS.map((m) => (
                     <label key={m} className={cn("flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm", mats.includes(m) && "border-primary bg-primary/5")}>
                       <Checkbox checked={mats.includes(m)} onCheckedChange={() => toggleMat(m)} />
                       {m}
