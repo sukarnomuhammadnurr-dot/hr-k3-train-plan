@@ -56,6 +56,16 @@ export function EvalForm({ code }: { code: string }) {
       return data;
     },
   });
+  const { data: companyMats = [] } = useQuery({
+    queryKey: ["public-materials", company?.id],
+    enabled: !!company,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("materials").select("name,sort_order").eq("company_id", company!.id).eq("is_active", true).order("sort_order");
+      if (error) throw error;
+      return [...new Set(data.map((m) => m.name))];
+    },
+  });
+  const MATS = companyMats.length ? companyMats : EVAL_MATERIALS;
   const activeIds = new Set(todaySessions.map((s) => s.trainer_id).filter(Boolean));
   const todayTrainers = trainers.filter((t) => activeIds.has(t.id));
   const others = trainers.filter((t) => !activeIds.has(t.id));
