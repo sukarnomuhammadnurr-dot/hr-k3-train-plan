@@ -23,7 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { trainersQuery } from "@/lib/queries";
 import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, POSITIVE_CATS, NEGATIVE_CATS, LEGACY_CATS, evalCategories, aspectsOf, evalMaterials, yearOptions } from "@/lib/evaluation";
 import { EvalReportDialog, MONTHS, rowRating, type EvalRow } from "@/components/EvalReportDialog";
-import { useSettings } from "@/lib/appearance";
+import { useSettings, superAdminQuery } from "@/lib/appearance";
 
 export const Route = createFileRoute("/_authenticated/evaluasi-trainer")({
   head: () => ({
@@ -191,6 +191,19 @@ function EvalAdmin() {
         </Card>
       </div>
 
+      {isSuper && (
+        <Card className="shadow-card border-0"><CardContent className="flex flex-wrap items-end gap-3 p-4">
+          <div className="min-w-[260px] space-y-1"><Label>Filter Perusahaan (Super Admin)</Label>
+            <Select value={companyFilter} onValueChange={(v) => { setCompanyFilter(v); setTrainer("all"); }}><SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="own">Perusahaan saya ({ownCompany?.code})</SelectItem>
+                <SelectItem value="all">Semua perusahaan</SelectItem>
+                {companies.filter((c) => c.id !== ownCompany?.id).map((c) => <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>)}
+              </SelectContent></Select>
+          </div>
+          <p className="text-xs text-muted-foreground">Data tiap perusahaan tetap terpisah; filter ini hanya untuk melihat.</p>
+        </CardContent></Card>
+      )}
       <div className="grid gap-4 sm:grid-cols-4">
         {[["Jumlah evaluasi", filtered.length], ["Komentar positif", `${pos} (${pct(pos)}%)`], ["Komentar negatif", `${neg} (${pct(neg)}%)`], ["Rating rata-rata", `${fmt(avg)} / 5`]].map(([l, v]) => (
           <Card key={l} className="shadow-card border-0"><CardContent className="p-5"><div className="text-xs text-muted-foreground">{l}</div><div className="mt-1 text-2xl font-bold text-primary">{v}</div></CardContent></Card>
