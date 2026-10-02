@@ -88,9 +88,10 @@ function EvalAdmin() {
   const [to, setTo] = useState("");
   const chartRef = useRef<HTMLDivElement>(null);
   const company = useSettings();
-  const [report, setReport] = useState<null | "custom" | "monthly">(null);
-  // QR memakai URL produksi yang stabil (bukan URL preview/editor) agar bisa dibuka dari HP peserta
-  const url = `https://train-plan-hr.lovable.app/evaluasi-peserta/${company?.code ?? ""}`;
+const [report, setReport] = useState<null | "custom" | "monthly">(null);
+
+// Link evaluasi permanen berdasarkan company code
+const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.code ?? ""}`;
   
   const filtered = useMemo(() => rows.filter((r) => {
     const d = new Date(r.created_at);
