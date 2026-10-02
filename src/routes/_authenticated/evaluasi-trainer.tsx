@@ -44,8 +44,8 @@ const fmt = (n: number) => (n ? n.toFixed(1) : "-");
 type Row = EvalRow;
 
 function EvalAdmin() {
-  const { data: trainers = [] } = useQuery(trainersQuery);
-  const { data: rows = [] } = useQuery({
+  const { data: ownTrainers = [] } = useQuery(trainersQuery);
+  const { data: allRows = [] } = useQuery({
     queryKey: ["evaluations"],
     queryFn: async () => {
       const { data, error } = await supabase.from("evaluations").select("*").order("created_at", { ascending: false }).limit(10000);
@@ -53,6 +53,29 @@ function EvalAdmin() {
       return data as Row[];
     },
   });
+  const { data: isSuper } = useQuery(superAdminQuery);
+  const { data: companies = [] } = useQuery({
+    queryKey: ["companies-lite"],
+    enabled: !!isSuper,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("companies").select("id,code,name").order("name");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const ownCompany = useSettings();
+  const [companyFilter, setCompanyFilter] = useState<string>("own");
+  const activeCompanyId = companyFilter === "own" ? ownCompany?.id : companyFilter;
+  const rows = useMemo(
+    () => allRows.filter((r) => (companyFilter === "all" ? true : r.company_id === activeCompanyId)),
+    [allRows, companyFilter, activeCompanyId],
+  );
+  const trainers = useMemo(() => {
+    if (companyFilter === "own" || activeCompanyId === ownCompany?.id) return ownTrainers;
+    const m = new Map<string, { id: string; name: string; photo_url: string | null; status: string }>();
+    for (const r of rows) if (r.trainer_id && !m.has(r.trainer_id)) m.set(r.trainer_id, { id: r.trainer_id, name: r.trainer_name, photo_url: null, status: "Aktif" });
+    return [...m.values()] as unknown as typeof ownTrainers;
+  }, [companyFilter, activeCompanyId, ownCompany?.id, ownTrainers, rows]);
   const now = new Date();
   const [trainer, setTrainer] = useState("all");
   const [mat, setMat] = useState("all");
