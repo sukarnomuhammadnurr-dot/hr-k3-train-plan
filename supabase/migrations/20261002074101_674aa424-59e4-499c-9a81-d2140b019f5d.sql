@@ -1,0 +1,1 @@
+DROP POLICY "super admin reads trainers" ON public.trainers;
