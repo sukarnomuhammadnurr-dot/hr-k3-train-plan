@@ -67,7 +67,7 @@ function EvalAdmin() {
   const [companyFilter, setCompanyFilter] = useState<string>("own");
   const activeCompanyId = companyFilter === "own" ? ownCompany?.id : companyFilter;
   const rows = useMemo(
-    () => allRows.filter((r) => (companyFilter === "all" ? true : r.company_id === activeCompanyId)),
+    () => allRows.filter((r) => (companyFilter === "all" ? true : (r as Row & { company_id: string }).company_id === activeCompanyId)),
     [allRows, companyFilter, activeCompanyId],
   );
   const trainers = useMemo(() => {
