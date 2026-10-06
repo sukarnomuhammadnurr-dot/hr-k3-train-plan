@@ -8,22 +8,41 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, todayJakarta, type Aspects } from "@/lib/evaluation";
+import { ASPECTS, COMMENT_CATS, todayJakarta, type Aspects } from "@/lib/evaluation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
-function Stars({ value, onChange, size = "h-7 w-7" }: { value: number; onChange: (n: number) => void; size?: string }) {
+function Stars({
+  value,
+  onChange,
+  size = "h-7 w-7",
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  size?: string;
+}) {
   return (
     <div className="flex gap-1">
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" aria-label={`${n} bintang`} onClick={() => onChange(n === value ? 0 : n)}>
-          <Star className={cn(size, n <= value ? "fill-warning text-warning" : "text-muted-foreground/40")} />
+        <button
+          key={n}
+          type="button"
+          aria-label={`${n} bintang`}
+          onClick={() => onChange(n === value ? 0 : n)}
+        >
+          <Star
+            className={cn(
+              size,
+              n <= value ? "fill-warning text-warning" : "text-muted-foreground/40",
+            )}
+          />
         </button>
       ))}
     </div>
   );
 }
 
+/** Public anonymous evaluation form. `code` is the company code (e.g. IWIP001). */
 export function EvalForm({ code }: { code: string }) {
   const today = todayJakarta();
 
@@ -59,8 +78,8 @@ export function EvalForm({ code }: { code: string }) {
     },
   });
 
-  // 🔑 Ambil SEMUA sesi trainer di company ini (bukan cuma hari ini)
-  //    biar materi tiap trainer keliatan lengkap
+  // Ambil SEMUA sesi trainer di company ini (bukan cuma hari ini)
+  // biar materi tiap trainer keliatan lengkap
   const { data: allSessions = [] } = useQuery({
     queryKey: ["public-sessions", company?.id],
     enabled: !!company,
@@ -90,7 +109,10 @@ export function EvalForm({ code }: { code: string }) {
 
   // Trainer hari ini (punya sesi tanggal today)
   const todayTrainerIds = new Set(
-    allSessions.filter((s) => s.session_date === today).map((s) => s.trainer_id).filter(Boolean)
+    allSessions
+      .filter((s) => s.session_date === today)
+      .map((s) => s.trainer_id)
+      .filter(Boolean),
   );
 
   const todayTrainers = trainers.filter((t) => todayTrainerIds.has(t.id));
@@ -107,7 +129,16 @@ export function EvalForm({ code }: { code: string }) {
   const [done, setDone] = useState(false);
 
   const selectedTrainer = trainers.find((t) => t.id === selectedTrainerId) ?? null;
-  const selectedTrainerMats = selectedTrainerId ? (materiByTrainer.get(selectedTrainerId) ?? []) : [];
+  const selectedTrainerMats = selectedTrainerId
+    ? (materiByTrainer.get(selectedTrainerId) ?? [])
+    : [];
+
+  // 🔑 Pilih trainer & auto-set materinya dari jadwal
+  const pickTrainer = (trainerId: string) => {
+    setSelectedTrainerId(trainerId);
+    const m = materiByTrainer.get(trainerId) ?? [];
+    setMats(m.map((x) => x.name)); // auto-isi semua materi trainer ini
+  };
 
   const reset = () => {
     setDone(false);
@@ -130,14 +161,21 @@ export function EvalForm({ code }: { code: string }) {
 
   const toggleCat = (c: string) =>
     setCats((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
-  const toggleMat = (m: string) =>
-    setMats((p) => (p.includes(m) ? p.filter((x) => x !== m) : [...p, m]));
 
   const submit = async () => {
     const t = selectedTrainer;
-    if (!t) { toast.error("Pilih nama trainer"); return; }
-    if (mats.length === 0) { toast.error("Pilih minimal satu materi"); return; }
-    if (cats.length === 0 || !sentiment) { toast.error("Pilih minimal satu kategori dan jenis komentar"); return; }
+    if (!t) {
+      toast.error("Pilih nama trainer");
+      return;
+    }
+    if (mats.length === 0) {
+      toast.error("Trainer ini belum punya materi di jadwal");
+      return;
+    }
+    if (cats.length === 0 || !sentiment) {
+      toast.error("Pilih minimal satu kategori dan jenis komentar");
+      return;
+    }
     const vals = Object.values(aspects).filter((v): v is number => !!v);
     setBusy(true);
     const ordered = mats;
@@ -149,13 +187,18 @@ export function EvalForm({ code }: { code: string }) {
       category: COMMENT_CATS.filter((c) => cats.includes(c)).join(", "),
       categories: COMMENT_CATS.filter((c) => cats.includes(c)),
       comment: comment.trim().slice(0, 1000) || null,
-      rating: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null,
+      rating: vals.length
+        ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length)
+        : null,
       aspects: vals.length ? aspects : null,
       materials: ordered,
       material_name: ordered.join(", "),
     });
     setBusy(false);
-    if (error) { toast.error("Gagal mengirim, coba lagi"); return; }
+    if (error) {
+      toast.error("Gagal mengirim, coba lagi");
+      return;
+    }
     setDone(true);
   };
 
@@ -165,26 +208,40 @@ export function EvalForm({ code }: { code: string }) {
       <Card className="w-full max-w-xl border-0 shadow-xl">
         <CardContent className="space-y-5 p-6">
           <div className="flex items-center gap-3">
-            {company?.logo_url
-              ? <img src={company.logo_url} alt="Logo" className="h-10 w-10 object-contain" />
-              : <AppLogo />}
+            {company?.logo_url ? (
+              <img
+                src={company.logo_url}
+                alt="Logo"
+                className="h-10 w-10 object-contain"
+              />
+            ) : (
+              <AppLogo />
+            )}
             <div>
-              <h1 className="text-lg font-bold text-primary">Evaluasi Trainer Training</h1>
+              <h1 className="text-lg font-bold text-primary">
+                Evaluasi Trainer Training
+              </h1>
               <p className="text-xs text-muted-foreground">
-                {company ? `${company.name} · ` : ""}Anonim · tidak perlu nama atau email
+                {company ? `${company.name} · ` : ""}Anonim · tidak perlu nama atau
+                email
               </p>
             </div>
           </div>
 
           {!loadingCompany && !company ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              Tautan evaluasi tidak valid. Silakan scan ulang QR Code dari penyelenggara training.
+              Tautan evaluasi tidak valid. Silakan scan ulang QR Code dari
+              penyelenggara training.
             </p>
           ) : done ? (
             <div className="space-y-3 py-6 text-center">
               <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
-              <p className="font-semibold">Terima kasih! Evaluasi Anda sudah terkirim.</p>
-              <Button variant="outline" onClick={reset}>Isi evaluasi lain</Button>
+              <p className="font-semibold">
+                Terima kasih! Evaluasi Anda sudah terkirim.
+              </p>
+              <Button variant="outline" onClick={reset}>
+                Isi evaluasi lain
+              </Button>
             </div>
           ) : !selectedTrainer ? (
             // ============ STEP 1: PILIH TRAINER (KARTU) ============
@@ -208,7 +265,7 @@ export function EvalForm({ code }: { code: string }) {
                         name={t.name}
                         materiCount={materiByTrainer.get(t.id)?.length ?? 0}
                         highlight
-                        onClick={() => setSelectedTrainerId(t.id)}
+                        onClick={() => pickTrainer(t.id)}
                       />
                     ))}
                   </div>
@@ -227,7 +284,7 @@ export function EvalForm({ code }: { code: string }) {
                       key={t.id}
                       name={t.name}
                       materiCount={materiByTrainer.get(t.id)?.length ?? 0}
-                      onClick={() => setSelectedTrainerId(t.id)}
+                      onClick={() => pickTrainer(t.id)}
                     />
                   ))}
                 </div>
@@ -249,29 +306,28 @@ export function EvalForm({ code }: { code: string }) {
                 <p className="font-semibold">{selectedTrainer.name}</p>
               </div>
 
-              {/* MATERI yang dia sampaikan — dari jadwal */}
+              {/* MATERI yang dia sampaikan — dari jadwal (read-only) */}
               <div className="space-y-1.5">
                 <Label>
                   Materi yang Disampaikan{" "}
-                  <span className="font-normal text-muted-foreground">(boleh lebih dari satu)</span>
+                  <span className="font-normal text-muted-foreground">
+                    (otomatis dari jadwal)
+                  </span>
                 </Label>
                 {selectedTrainerMats.length === 0 ? (
                   <p className="rounded border border-dashed p-3 text-center text-xs text-muted-foreground">
-                    Belum ada data materi untuk trainer ini di jadwal.
+                    Belum ada data materi untuk trainer ini di jadwal. Silakan
+                    pilih trainer lain.
                   </p>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="flex flex-wrap gap-2">
                     {selectedTrainerMats.map((m) => (
-                      <label
+                      <span
                         key={m.name}
-                        className={cn(
-                          "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
-                          mats.includes(m.name) && "border-primary bg-primary/5"
-                        )}
+                        className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
                       >
-                        <Checkbox checked={mats.includes(m.name)} onCheckedChange={() => toggleMat(m.name)} />
                         {m.name}
-                      </label>
+                      </span>
                     ))}
                   </div>
                 )}
@@ -279,23 +335,51 @@ export function EvalForm({ code }: { code: string }) {
 
               {/* Sisa form sama persis */}
               <div className="space-y-2">
-                <Label>Penilaian Trainer <span className="font-normal text-muted-foreground">(bintang 1-5)</span></Label>
+                <Label>
+                  Penilaian Trainer{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (bintang 1-5)
+                  </span>
+                </Label>
                 <div className="divide-y rounded-md border">
                   {ASPECTS.map((a) => (
-                    <div key={a.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div
+                      key={a.key}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                    >
                       <span className="text-sm">{a.label}</span>
-                      <Stars size="h-6 w-6" value={aspects[a.key] ?? 0} onChange={(n) => setAspects((p) => ({ ...p, [a.key]: n || undefined }))} />
+                      <Stars
+                        size="h-6 w-6"
+                        value={aspects[a.key] ?? 0}
+                        onChange={(n) =>
+                          setAspects((p) => ({ ...p, [a.key]: n || undefined }))
+                        }
+                      />
                     </div>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label>Kategori Masukan <span className="font-normal text-muted-foreground">(boleh lebih dari satu)</span></Label>
+                <Label>
+                  Kategori Masukan{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (boleh lebih dari satu)
+                  </span>
+                </Label>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {COMMENT_CATS.map((c) => (
-                    <label key={c} className={cn("flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm", cats.includes(c) && "border-primary bg-primary/5")}>
-                      <Checkbox checked={cats.includes(c)} onCheckedChange={() => toggleCat(c)} />
+                    <label
+                      key={c}
+                      className={cn(
+                        "flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm",
+                        cats.includes(c) && "border-primary bg-primary/5",
+                      )}
+                    >
+                      <Checkbox
+                        checked={cats.includes(c)}
+                        onCheckedChange={() => toggleCat(c)}
+                      />
                       {c}
                     </label>
                   ))}
@@ -305,17 +389,43 @@ export function EvalForm({ code }: { code: string }) {
               <div className="space-y-1.5">
                 <Label>Jenis Komentar</Label>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button type="button" variant={sentiment === "positif" ? "default" : "outline"} className={cn(sentiment === "positif" && "bg-success hover:bg-success/90")} onClick={() => setSentiment("positif")}>🟢 Positif</Button>
-                  <Button type="button" variant={sentiment === "negatif" ? "destructive" : "outline"} onClick={() => setSentiment("negatif")}>🔴 Negatif</Button>
+                  <Button
+                    type="button"
+                    variant={sentiment === "positif" ? "default" : "outline"}
+                    className={cn(
+                      sentiment === "positif" && "bg-success hover:bg-success/90",
+                    )}
+                    onClick={() => setSentiment("positif")}
+                  >
+                    🟢 Positif
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={sentiment === "negatif" ? "destructive" : "outline"}
+                    onClick={() => setSentiment("negatif")}
+                  >
+                    🔴 Negatif
+                  </Button>
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <Label>Komentar</Label>
-                <Textarea rows={4} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)}
-                  placeholder="Tulis pengalaman, masukan, atau saran Anda terkait trainer dan materi yang disampaikan." />
-                <p className="text-xs text-muted-foreground">Contoh: Materi mudah dipahami, trainer komunikatif, atau perlu tambahan contoh kasus lapangan.</p>
-                <p className="text-xs text-primary">Masukan Anda membantu meningkatkan kualitas training. Tidak perlu mencantumkan nama.</p>
+                <Textarea
+                  rows={4}
+                  maxLength={1000}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Tulis pengalaman, masukan, atau saran Anda terkait trainer dan materi yang disampaikan."
+                />
+                <p className="text-xs text-muted-foreground">
+                  Contoh: Materi mudah dipahami, trainer komunikatif, atau perlu
+                  tambahan contoh kasus lapangan.
+                </p>
+                <p className="text-xs text-primary">
+                  Masukan Anda membantu meningkatkan kualitas training. Tidak
+                  perlu mencantumkan nama.
+                </p>
               </div>
 
               <Button className="w-full" onClick={submit} disabled={busy}>
@@ -347,7 +457,7 @@ function TrainerButton({
       onClick={onClick}
       className={cn(
         "flex w-full items-center gap-3 rounded-md border px-3 py-3 text-left transition hover:border-primary hover:bg-primary/5",
-        highlight && "border-primary/40 bg-primary/5"
+        highlight && "border-primary/40 bg-primary/5",
       )}
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
