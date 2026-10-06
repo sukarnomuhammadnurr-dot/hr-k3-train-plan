@@ -78,17 +78,16 @@ export function EvalForm({ code }: { code: string }) {
     },
   });
 
-  // Ambil SEMUA sesi trainer di company ini (bukan cuma hari ini)
-  // biar materi tiap trainer keliatan lengkap
-  const { data: allSessions = [] } = useQuery({
-    queryKey: ["public-sessions", company?.id],
+  // 🔑 Ambil HANYA sesi HARI INI untuk company ini
+  const { data: todaySessions = [] } = useQuery({
+    queryKey: ["public-today-sessions", company?.id, today],
     enabled: !!company,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("schedule_sessions")
         .select("trainer_id, material_name, session_date, start_time")
         .eq("company_id", company!.id)
-        .order("session_date", { ascending: false })
+        .eq("session_date", today) // 🔑 cuma hari ini
         .order("start_time");
       if (error) throw error;
       return data;
@@ -96,27 +95,19 @@ export function EvalForm({ code }: { code: string }) {
   });
 
   // ---------- DERIVED DATA ----------
-  // Group materi per trainer (unique, urut by kemunculan terbaru)
-  const materiByTrainer = new Map<string, { name: string; lastDate: string }[]>();
-  for (const s of allSessions) {
+  // Group materi HARI INI per trainer
+  const materiByTrainer = new Map<string, string[]>();
+  for (const s of todaySessions) {
     if (!s.trainer_id || !s.material_name) continue;
     const list = materiByTrainer.get(s.trainer_id) ?? [];
-    if (!list.some((m) => m.name === s.material_name)) {
-      list.push({ name: s.material_name, lastDate: s.session_date });
+    if (!list.includes(s.material_name)) {
+      list.push(s.material_name);
     }
     materiByTrainer.set(s.trainer_id, list);
   }
 
-  // Trainer hari ini (punya sesi tanggal today)
-  const todayTrainerIds = new Set(
-    allSessions
-      .filter((s) => s.session_date === today)
-      .map((s) => s.trainer_id)
-      .filter(Boolean),
-  );
-
-  const todayTrainers = trainers.filter((t) => todayTrainerIds.has(t.id));
-  const otherTrainers = trainers.filter((t) => !todayTrainerIds.has(t.id));
+  // 🔑 Trainer yang ngajar HARI INI aja
+  const todayTrainers = trainers.filter((t) => materiByTrainer.has(t.id));
 
   // ---------- STATE ----------
   const [selectedTrainerId, setSelectedTrainerId] = useState<string | null>(null);
@@ -133,11 +124,11 @@ export function EvalForm({ code }: { code: string }) {
     ? (materiByTrainer.get(selectedTrainerId) ?? [])
     : [];
 
-  // 🔑 Pilih trainer & auto-set materinya dari jadwal
+  // 🔑 Pilih trainer & auto-set materinya dari jadwal HARI INI
   const pickTrainer = (trainerId: string) => {
     setSelectedTrainerId(trainerId);
     const m = materiByTrainer.get(trainerId) ?? [];
-    setMats(m.map((x) => x.name)); // auto-isi semua materi trainer ini
+    setMats(m); // auto-isi materi hari ini
   };
 
   const reset = () => {
@@ -169,7 +160,7 @@ export function EvalForm({ code }: { code: string }) {
       return;
     }
     if (mats.length === 0) {
-      toast.error("Trainer ini belum punya materi di jadwal");
+      toast.error("Trainer ini belum punya materi di jadwal hari ini");
       return;
     }
     if (cats.length === 0 || !sentiment) {
@@ -244,42 +235,24 @@ export function EvalForm({ code }: { code: string }) {
               </Button>
             </div>
           ) : !selectedTrainer ? (
-            // ============ STEP 1: PILIH TRAINER (KARTU) ============
+            // ============ STEP 1: PILIH TRAINER HARI INI ============
             <div className="space-y-4">
               <div>
                 <Label className="text-base">Pilih Trainer</Label>
                 <p className="text-xs text-muted-foreground">
-                  Klik nama trainer untuk melihat materi yang dia sampaikan.
+                  Trainer yang mengajar hari ini. Klik untuk melihat materinya.
                 </p>
               </div>
 
-              {todayTrainers.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Mengajar hari ini
-                  </p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {todayTrainers.map((t) => (
-                      <TrainerButton
-                        key={t.id}
-                        name={t.name}
-                        materiCount={materiByTrainer.get(t.id)?.length ?? 0}
-                        highlight
-                        onClick={() => pickTrainer(t.id)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-2">
-                {todayTrainers.length > 0 && (
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Trainer lain
-                  </p>
-                )}
+              {todayTrainers.length === 0 ? (
+                <p className="rounded border border-dashed p-4 text-center text-sm text-muted-foreground">
+                  Belum ada trainer yang mengajar hari ini.
+                  <br />
+                  Silakan cek kembali sesuai jadwal training.
+                </p>
+              ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {otherTrainers.map((t) => (
+                  {todayTrainers.map((t) => (
                     <TrainerButton
                       key={t.id}
                       name={t.name}
@@ -288,7 +261,7 @@ export function EvalForm({ code }: { code: string }) {
                     />
                   ))}
                 </div>
-              </div>
+              )}
             </div>
           ) : (
             // ============ STEP 2: MATERI + FORM EVALUASI ============
@@ -306,34 +279,32 @@ export function EvalForm({ code }: { code: string }) {
                 <p className="font-semibold">{selectedTrainer.name}</p>
               </div>
 
-              {/* MATERI yang dia sampaikan — dari jadwal (read-only) */}
+              {/* MATERI HARI INI — read-only badge */}
               <div className="space-y-1.5">
                 <Label>
                   Materi yang Disampaikan{" "}
                   <span className="font-normal text-muted-foreground">
-                    (otomatis dari jadwal)
+                    (otomatis dari jadwal hari ini)
                   </span>
                 </Label>
                 {selectedTrainerMats.length === 0 ? (
                   <p className="rounded border border-dashed p-3 text-center text-xs text-muted-foreground">
-                    Belum ada data materi untuk trainer ini di jadwal. Silakan
-                    pilih trainer lain.
+                    Belum ada data materi untuk trainer ini di jadwal hari ini.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     {selectedTrainerMats.map((m) => (
                       <span
-                        key={m.name}
+                        key={m}
                         className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
                       >
-                        {m.name}
+                        {m}
                       </span>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Sisa form sama persis */}
               <div className="space-y-2">
                 <Label>
                   Penilaian Trainer{" "}
@@ -443,22 +414,17 @@ export function EvalForm({ code }: { code: string }) {
 function TrainerButton({
   name,
   materiCount,
-  highlight,
   onClick,
 }: {
   name: string;
   materiCount: number;
-  highlight?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-3 rounded-md border px-3 py-3 text-left transition hover:border-primary hover:bg-primary/5",
-        highlight && "border-primary/40 bg-primary/5",
-      )}
+      className="flex w-full items-center gap-3 rounded-md border px-3 py-3 text-left transition hover:border-primary hover:bg-primary/5"
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
         <User className="h-4 w-4" />
@@ -466,7 +432,7 @@ function TrainerButton({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{name}</p>
         <p className="text-xs text-muted-foreground">
-          {materiCount > 0 ? `${materiCount} materi` : "Belum ada materi"}
+          {materiCount > 0 ? `${materiCount} materi hari ini` : "Belum ada materi"}
         </p>
       </div>
     </button>
