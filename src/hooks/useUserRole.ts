@@ -14,10 +14,8 @@ export function useUserRole() {
         .eq("id", session.user.id)
         .maybeSingle();
 
-      // Fallback: kalau belum ada data di tabel profiles, anggap admin
-      // (biar akun admin lu yang sekarang gak rusak)
       return {
-        role: profile?.role ?? "admin",
+        role: profile?.role ?? "admin", // Fallback ke admin
         trainerId: profile?.trainer_id ?? null,
       };
     },
