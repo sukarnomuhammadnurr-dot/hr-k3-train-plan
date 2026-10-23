@@ -11,27 +11,36 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { allSessionsQuery, formatDate, historyQuery, schedulesQuery, trainersQuery } from "@/lib/queries";
 import { exportExcel, exportPdf } from "@/lib/export";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export const Route = createFileRoute("/_authenticated/laporan")({
   head: () => ({
     meta: [
       { title: "Laporan — TrainPlan" },
       { name: "description", content: "Laporan rekap sesi trainer, materi yang diampu, dan riwayat penggantian pemateri." },
-      { property: "og:title", content: "Laporan — TrainPlan" },
-      { property: "og:description", content: "Laporan rekap sesi trainer, materi yang diampu, dan riwayat penggantian pemateri." },
     ],
   }),
   component: LaporanPage,
 });
 
 function LaporanPage() {
+  const { data: user } = useUserRole();
+  const isTrainer = user?.role === "trainer";
+  const trainerId = user?.trainerId;
+
   const now = new Date();
   const [from, setFrom] = useState(new Date(now.getFullYear(), now.getMonth(), 1).toLocaleDateString("sv-SE"));
   const [to, setTo] = useState(new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString("sv-SE"));
-  const { data: trainers = [] } = useQuery(trainersQuery);
-  const { data: sessions = [] } = useQuery(allSessionsQuery);
+  
+  const { data: allTrainers = [] } = useQuery(trainersQuery);
+  const { data: allSessions = [] } = useQuery(allSessionsQuery);
   const { data: schedules = [] } = useQuery(schedulesQuery);
-  const { data: history = [] } = useQuery(historyQuery());
+  const { data: allHistory = [] } = useQuery(historyQuery());
+
+  // 🔑 Filter data kalau trainer
+  const trainers = isTrainer ? allTrainers.filter(t => t.id === trainerId) : allTrainers;
+  const sessions = isTrainer ? allSessions.filter(s => s.trainer_id === trainerId) : allSessions;
+  const history = isTrainer ? allHistory.filter(h => h.trainer_id === trainerId) : allHistory; 
 
   const inRange = sessions.filter((s) => s.session_date >= from && s.session_date <= to && s.trainer_id);
   const materialNames = [...new Set(sessions.map((s) => s.material_name))];
@@ -47,19 +56,19 @@ function LaporanPage() {
   });
   const histRange = history.filter((h) => !h.session_date || (h.session_date >= from && h.session_date <= to));
   const period = `${formatDate(from)} – ${formatDate(to)}`;
-  const filename = `laporan_${from}_${to}`;
+  const filename = `laporan_${isTrainer ? "saya_" : ""}${from}_${to}`;
 
   const recapHead = ["Trainer", "Status", "Total Sesi", "Hari Mengajar", ...materialNames];
   const recapRows = recap.map((r) => [r.name, r.status, r.total, r.days, ...r.byMaterial]);
   const histHead = ["Tanggal", "Kelas", "Materi", "Perubahan", "Dicatat"];
   const histRows = histRange.map((h) => [h.session_date ? formatDate(h.session_date) : "-", h.class_label ?? "-", h.material_name ?? "-", h.note, new Date(h.created_at).toLocaleString("id-ID")]);
-  const schedRows = schedules.map((s) => [s.title, formatDate(s.start_date), s.days, s.class_count, sessions.filter((x) => x.schedule_id === s.id).length]);
+  const schedRows = schedules.map((s) => [s.title, formatDate(s.start_date), s.days, s.class_count, allSessions.filter((x) => x.schedule_id === s.id).length]);
 
   return (
     <div>
       <PageHeader
-        title="Laporan"
-        description="Rekap kinerja trainer, jadwal, dan riwayat penggantian pemateri."
+        title={isTrainer ? "Laporan Saya" : "Laporan"}
+        description={isTrainer ? "Rekap kinerja Anda dan riwayat penggantian pemateri." : "Rekap kinerja trainer, jadwal, dan riwayat penggantian pemateri."}
         actions={
           <>
             <Button variant="outline" size="sm" className="gap-2" onClick={() => exportExcel(filename, [
@@ -67,7 +76,7 @@ function LaporanPage() {
               { name: "Jadwal", rows: [["Judul", "Mulai", "Hari", "Kelas", "Sesi"], ...schedRows] },
               { name: "History", rows: [histHead, ...histRows] },
             ])}><FileSpreadsheet className="h-4 w-4 text-success" /> Export Excel</Button>
-            <Button variant="outline" size="sm" className="gap-2" onClick={() => exportPdf(filename, "Laporan Kinerja Trainer", period, [
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => exportPdf(filename, isTrainer ? "Laporan Kinerja Saya" : "Laporan Kinerja Trainer", period, [
               { heading: "Rekap Trainer", head: recapHead, body: recapRows },
               { heading: "Daftar Jadwal", head: ["Judul", "Mulai", "Hari", "Kelas", "Sesi"], body: schedRows },
               { heading: "History Perubahan Pemateri", head: histHead, body: histRows },
@@ -86,7 +95,7 @@ function LaporanPage() {
       </Card>
 
       <Card className="shadow-card mb-4 overflow-hidden border-0">
-        <CardHeader><CardTitle className="text-base">Rekap Sesi Trainer · {period}</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">{isTrainer ? "Rekap Sesi Anda" : "Rekap Sesi Trainer"} · {period}</CardTitle></CardHeader>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
@@ -122,7 +131,7 @@ function LaporanPage() {
                   <TableCell>{formatDate(s.start_date)}</TableCell>
                   <TableCell>{s.days}</TableCell>
                   <TableCell>{s.class_count}</TableCell>
-                  <TableCell>{sessions.filter((x) => x.schedule_id === s.id).length}</TableCell>
+                  <TableCell>{allSessions.filter((x) => x.schedule_id === s.id).length}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
