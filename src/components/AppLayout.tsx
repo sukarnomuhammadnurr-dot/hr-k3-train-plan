@@ -21,10 +21,13 @@ import { superAdminQuery, useSettings } from "@/lib/appearance";
 import { useQuery } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useUserRole } from "@/hooks/useUserRole";
 
 function SignOutButton() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { data: user } = useUserRole();
+const isTrainer = user?.role === "trainer";
   return (
     <button
       type="button"
