@@ -24,16 +24,13 @@ import { trainersQuery } from "@/lib/queries";
 import { ASPECTS, COMMENT_CATS, EVAL_MATERIALS, POSITIVE_CATS, NEGATIVE_CATS, LEGACY_CATS, evalCategories, aspectsOf, evalMaterials, yearOptions } from "@/lib/evaluation";
 import { EvalReportDialog, MONTHS, rowRating, type EvalRow } from "@/components/EvalReportDialog";
 import { useSettings, superAdminQuery } from "@/lib/appearance";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/evaluasi-trainer")({
   head: () => ({
     meta: [
       { title: "Evaluasi Trainer — TrainPlan" },
       { name: "description", content: "Hasil evaluasi anonim peserta terhadap trainer: grafik, rating, komentar, dan QR Code." },
-      { property: "og:title", content: "Evaluasi Trainer — TrainPlan" },
-      { property: "og:description", content: "Hasil evaluasi anonim peserta terhadap trainer: grafik, rating, komentar, dan QR Code." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: EvalAdmin,
@@ -44,15 +41,25 @@ const fmt = (n: number) => (n ? n.toFixed(1) : "-");
 type Row = EvalRow;
 
 function EvalAdmin() {
-  const { data: ownTrainers = [] } = useQuery(trainersQuery);
+  const { data: user } = useUserRole();
+  const isTrainer = user?.role === "trainer";
+  const myTrainerId = user?.trainerId;
+
+  const { data: allTrainers = [] } = useQuery(trainersQuery);
   const { data: allRows = [] } = useQuery({
-    queryKey: ["evaluations"],
+    queryKey: ["evaluations", isTrainer ? myTrainerId : "all"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("evaluations").select("*").order("created_at", { ascending: false }).limit(10000);
+      let q = supabase.from("evaluations").select("*").order("created_at", { ascending: false }).limit(10000);
+      // 🔑 Filter kalau trainer
+      if (isTrainer && myTrainerId) {
+        q = q.eq("trainer_id", myTrainerId);
+      }
+      const { data, error } = await q;
       if (error) throw error;
       return data as Row[];
     },
   });
+
   const { data: isSuper } = useQuery(superAdminQuery);
   const { data: companies = [] } = useQuery({
     queryKey: ["companies-lite"],
@@ -63,6 +70,7 @@ function EvalAdmin() {
       return data;
     },
   });
+
   const ownCompany = useSettings();
   const [companyFilter, setCompanyFilter] = useState<string>("own");
   const activeCompanyId = companyFilter === "own" ? ownCompany?.id : companyFilter;
@@ -70,12 +78,15 @@ function EvalAdmin() {
     () => allRows.filter((r) => (companyFilter === "all" ? true : (r as Row & { company_id: string }).company_id === activeCompanyId)),
     [allRows, companyFilter, activeCompanyId],
   );
+  
   const trainers = useMemo(() => {
-    if (companyFilter === "own" || activeCompanyId === ownCompany?.id) return ownTrainers;
+    if (isTrainer) return allTrainers; // Kalau trainer, listnya cuma dirinya (dari query allTrainers)
+    if (companyFilter === "own" || activeCompanyId === ownCompany?.id) return allTrainers;
     const m = new Map<string, { id: string; name: string; photo_url: string | null; status: string }>();
     for (const r of rows) if (r.trainer_id && !m.has(r.trainer_id)) m.set(r.trainer_id, { id: r.trainer_id, name: r.trainer_name, photo_url: null, status: "Aktif" });
-    return [...m.values()] as unknown as typeof ownTrainers;
-  }, [companyFilter, activeCompanyId, ownCompany?.id, ownTrainers, rows]);
+    return [...m.values()] as unknown as typeof allTrainers;
+  }, [companyFilter, activeCompanyId, ownCompany?.id, allTrainers, rows, isTrainer]);
+
   const now = new Date();
   const [trainer, setTrainer] = useState("all");
   const [mat, setMat] = useState("all");
@@ -88,10 +99,9 @@ function EvalAdmin() {
   const [to, setTo] = useState("");
   const chartRef = useRef<HTMLDivElement>(null);
   const company = useSettings();
-const [report, setReport] = useState<null | "custom" | "monthly">(null);
+  const [report, setReport] = useState<null | "custom" | "monthly">(null);
 
-// Link evaluasi permanen berdasarkan company code
-const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.code ?? ""}`;
+  const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.code ?? ""}`;
   
   const filtered = useMemo(() => rows.filter((r) => {
     const d = new Date(r.created_at);
@@ -140,6 +150,7 @@ const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.co
   const period = `${month === "all" ? "Semua bulan" : MONTHS[Number(month)]} ${year === "all" ? "" : year}`.trim();
   const matsText = (r: Row) => evalMaterials(r).join(", ");
   const catChart = [...COMMENT_CATS, ...LEGACY_CATS].map((c) => ({ name: c, jumlah: filtered.filter((r) => evalCategories(r).includes(c)).length })).filter((c) => c.jumlah);
+  
   const downloadQr = () => {
     const c = document.getElementById("eval-qr") as HTMLCanvasElement | null;
     if (!c) return;
@@ -157,18 +168,23 @@ const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.co
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Evaluasi Trainer" description="Penilaian kinerja trainer dari masukan peserta training."
-        actions={<div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="gap-2" onClick={() => setReport("monthly")}><FileSpreadsheet className="h-4 w-4" /> Generate Laporan Bulanan</Button>
-          <Button className="gap-2" onClick={() => setReport("custom")}><FileText className="h-4 w-4" /> Download Laporan Evaluasi</Button>
-        </div>} />
+      <PageHeader 
+        title={isTrainer ? "Evaluasi Saya" : "Evaluasi Trainer"} 
+        description={isTrainer ? "Penilaian kinerja Anda dari masukan peserta training." : "Penilaian kinerja trainer dari masukan peserta training."}
+        actions={!isTrainer ? (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="gap-2" onClick={() => setReport("monthly")}><FileSpreadsheet className="h-4 w-4" /> Generate Laporan Bulanan</Button>
+            <Button className="gap-2" onClick={() => setReport("custom")}><FileText className="h-4 w-4" /> Download Laporan Evaluasi</Button>
+          </div>
+        ) : undefined} 
+      />
 
       <EvalReportDialog key={report ?? "none"} open={!!report} onOpenChange={(v) => !v && setReport(null)} rows={rows} trainers={trainers} monthly={report === "monthly"} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="shadow-card border-0 lg:col-span-2">
           <CardHeader><CardTitle className="text-base">Filter</CardTitle></CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-            {sel("Trainer", trainer, setTrainer, [["all", "Semua trainer"], ...trainers.map((t) => [t.id, t.name] as [string, string])])}
+            {!isTrainer && sel("Trainer", trainer, setTrainer, [["all", "Semua trainer"], ...trainers.map((t) => [t.id, t.name] as [string, string])])}
             {sel("Materi", mat, setMat, [["all", "Semua materi"], ...EVAL_MATERIALS.map((m) => [m, m] as [string, string])])}
             {sel("Kategori", cat, setCat, [["all", "Semua kategori"], ...[...COMMENT_CATS, ...LEGACY_CATS, ...POSITIVE_CATS, ...NEGATIVE_CATS].map((c) => [c, c] as [string, string])])}
             {sel("Jenis", sent, setSent, [["all", "Semua"], ["positif", "🟢 Positif"], ["negatif", "🔴 Negatif"]])}
@@ -179,20 +195,24 @@ const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.co
             <div className="space-y-1"><Label>Sampai tanggal</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           </CardContent>
         </Card>
-        <Card className="shadow-card border-0">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><QrCode className="h-4 w-4" /> QR Code Evaluasi</CardTitle></CardHeader>
-          <CardContent className="flex flex-col items-center gap-3">
-            <QRCodeCanvas id="eval-qr" value={url} size={160} marginSize={2} />
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" className="gap-1" onClick={() => { navigator.clipboard.writeText(url); toast.success("Link disalin"); }}><Copy className="h-3.5 w-3.5" /> Salin link</Button>
-              <Button size="sm" className="gap-1" onClick={downloadQr}><Download className="h-3.5 w-3.5" /> Unduh QR</Button>
-            </div>
-            <p className="text-center text-[11px] text-muted-foreground">Satu QR untuk semua jadwal. Peserta hanya melihat form evaluasi, tanpa login.</p>
-          </CardContent>
-        </Card>
+        
+        {/* QR Cuma buat admin */}
+        {!isTrainer && (
+          <Card className="shadow-card border-0">
+            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><QrCode className="h-4 w-4" /> QR Code Evaluasi</CardTitle></CardHeader>
+            <CardContent className="flex flex-col items-center gap-3">
+              <QRCodeCanvas id="eval-qr" value={url} size={160} marginSize={2} />
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" className="gap-1" onClick={() => { navigator.clipboard.writeText(url); toast.success("Link disalin"); }}><Copy className="h-3.5 w-3.5" /> Salin link</Button>
+                <Button size="sm" className="gap-1" onClick={downloadQr}><Download className="h-3.5 w-3.5" /> Unduh QR</Button>
+              </div>
+              <p className="text-center text-[11px] text-muted-foreground">Satu QR untuk semua jadwal. Peserta hanya melihat form evaluasi, tanpa login.</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
-      {isSuper && (
+      {isSuper && !isTrainer && (
         <Card className="shadow-card border-0"><CardContent className="flex flex-wrap items-end gap-3 p-4">
           <div className="min-w-[260px] space-y-1"><Label>Filter Perusahaan (Super Admin)</Label>
             <Select value={companyFilter} onValueChange={(v) => { setCompanyFilter(v); setTrainer("all"); }}><SelectTrigger><SelectValue /></SelectTrigger>
@@ -205,6 +225,7 @@ const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.co
           <p className="text-xs text-muted-foreground">Data tiap perusahaan tetap terpisah; filter ini hanya untuk melihat.</p>
         </CardContent></Card>
       )}
+
       <div className="grid gap-4 sm:grid-cols-4">
         {[["Jumlah evaluasi", filtered.length], ["Komentar positif", `${pos} (${pct(pos)}%)`], ["Komentar negatif", `${neg} (${pct(neg)}%)`], ["Rating rata-rata", `${fmt(avg)} / 5`]].map(([l, v]) => (
           <Card key={l} className="shadow-card border-0"><CardContent className="p-5"><div className="text-xs text-muted-foreground">{l}</div><div className="mt-1 text-2xl font-bold text-primary">{v}</div></CardContent></Card>
@@ -212,7 +233,7 @@ const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.co
       </div>
 
       <div ref={chartRef} className="grid gap-4 bg-background lg:grid-cols-2">
-        <Card className="shadow-card border-0"><CardHeader><CardTitle className="text-base">Kinerja Trainer Bulanan — {period}</CardTitle></CardHeader>
+        <Card className="shadow-card border-0 lg:col-span-2"><CardHeader><CardTitle className="text-base">Kinerja Trainer Bulanan — {period}</CardTitle></CardHeader>
           <CardContent className="h-72"><ResponsiveContainer><BarChart data={perTrainer}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" fontSize={11} /><YAxis yAxisId="l" allowDecimals={false} /><YAxis yAxisId="r" orientation="right" domain={[0, 5]} /><Tooltip /><Legend />
             <Bar yAxisId="l" dataKey="total" fill="var(--chart-1)" name="Jumlah evaluasi" /><Bar yAxisId="r" dataKey="avgNum" fill="var(--warning)" name="Rating rata-rata" /></BarChart></ResponsiveContainer></CardContent></Card>
         <Card className="shadow-card border-0"><CardHeader><CardTitle className="text-base">% Positif vs Negatif per Trainer</CardTitle></CardHeader>
@@ -249,11 +270,12 @@ const url = `https://hr-k3-train-plan.lovable.app/evaluasi-peserta/${company?.co
         </CardContent>
       </Card>
 
-      <CommentHistory list={filtered.slice(0, 300)} matsText={matsText} empty={filtered.length === 0} />
+      {!isTrainer && <CommentHistory list={filtered.slice(0, 300)} matsText={matsText} empty={filtered.length === 0} />}
     </div>
   );
 }
 
+// CommentHistory hanya dipanggil kalau Admin, jadi biarin aja seperti aslinya
 function CommentHistory({ list, matsText, empty }: { list: Row[]; matsText: (r: Row) => string; empty: boolean }) {
   const qc = useQueryClient();
   const [picked, setPicked] = useState<string[]>([]);
