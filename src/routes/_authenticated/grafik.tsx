@@ -15,14 +15,13 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { allSessionsQuery, trainersQuery } from "@/lib/queries";
 import { captureNode, downloadPng, exportExcel, exportPdf } from "@/lib/export";
 import { TRAINER_COLORS } from "@/lib/types";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export const Route = createFileRoute("/_authenticated/grafik")({
   head: () => ({
     meta: [
       { title: "Grafik Kinerja Trainer — TrainPlan" },
       { name: "description", content: "Grafik jumlah sesi trainer per hari, total sesi per bulan, dan ranking trainer." },
-      { property: "og:title", content: "Grafik Kinerja Trainer — TrainPlan" },
-      { property: "og:description", content: "Grafik jumlah sesi trainer per hari, total sesi per bulan, dan ranking trainer." },
     ],
   }),
   component: GrafikPage,
@@ -31,12 +30,22 @@ export const Route = createFileRoute("/_authenticated/grafik")({
 const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
 function GrafikPage() {
+  const { data: user } = useUserRole();
+  const isTrainer = user?.role === "trainer";
+  const trainerId = user?.trainerId;
+
   const now = new Date();
   const [month, setMonth] = useState(String(now.getMonth()));
   const [year, setYear] = useState(String(now.getFullYear()));
   const [chartType, setChartType] = useState("bar");
-  const { data: trainers = [] } = useQuery(trainersQuery);
-  const { data: sessions = [] } = useQuery(allSessionsQuery);
+  
+  const { data: allTrainers = [] } = useQuery(trainersQuery);
+  const { data: allSessions = [] } = useQuery(allSessionsQuery);
+  
+  // 🔑 Filter data
+  const trainers = isTrainer ? allTrainers.filter(t => t.id === trainerId) : allTrainers;
+  const sessions = isTrainer ? allSessions.filter(s => s.trainer_id === trainerId) : allSessions;
+
   const chartRef = useRef<HTMLDivElement>(null);
   const totalRef = useRef<HTMLDivElement>(null);
 
@@ -69,7 +78,7 @@ function GrafikPage() {
   }, [sessions, trainers, month, year]);
 
   const label = `${MONTHS[Number(month)]} ${year}`;
-  const filename = `kinerja_trainer_${year}_${Number(month) + 1}`;
+  const filename = `kinerja_${isTrainer ? "saya_" : ""}${year}_${Number(month) + 1}`;
   const years = yearOptions();
 
   const downloadExcel = () =>
@@ -80,7 +89,7 @@ function GrafikPage() {
   const downloadPdf = async () => {
     try {
       const img = chartRef.current ? await captureNode(chartRef.current) : undefined;
-      exportPdf(filename, "Grafik Kinerja Trainer", label, [
+      exportPdf(filename, isTrainer ? "Grafik Kinerja Saya" : "Grafik Kinerja Trainer", label, [
         { heading: "Ranking Trainer", head: ["Ranking", "Trainer", "Total Sesi"], body: ranking.map((r, i) => [i + 1, r.name, r.sesi]) },
         { heading: "Sesi per Hari", head: ["Tanggal", ...trainers.map((t) => t.name)], body: daily.map((r) => [r["tanggal"] as number, ...trainers.map((t) => (r[t.name] as number) ?? 0)]) },
       ], img);
@@ -94,8 +103,8 @@ function GrafikPage() {
   return (
     <div>
       <PageHeader
-        title="Grafik Kinerja Trainer"
-        description="Jumlah sesi dan aktivitas trainer selama satu bulan."
+        title={isTrainer ? "Grafik Kinerja Saya" : "Grafik Kinerja Trainer"}
+        description={isTrainer ? "Jumlah sesi dan aktivitas Anda selama satu bulan." : "Jumlah sesi dan aktivitas trainer selama satu bulan."}
         actions={
           <>
             <Select value={month} onValueChange={setMonth}>
@@ -123,7 +132,7 @@ function GrafikPage() {
 
       <Card className="shadow-card mb-4 border-0">
         <CardHeader className="flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-base">Jumlah Sesi Trainer per Hari — {label}</CardTitle>
+          <CardTitle className="text-base">{isTrainer ? "Jumlah Sesi Anda per Hari" : "Jumlah Sesi Trainer per Hari"} — {label}</CardTitle>
           <Tabs value={chartType} onValueChange={setChartType}>
             <TabsList><TabsTrigger value="bar">Bar Chart</TabsTrigger><TabsTrigger value="line">Line Chart</TabsTrigger></TabsList>
           </Tabs>
@@ -152,7 +161,7 @@ function GrafikPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="shadow-card border-0 lg:col-span-2">
-          <CardHeader><CardTitle className="text-base">Total Sesi per Trainer — {label}</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{isTrainer ? "Total Sesi Anda" : "Total Sesi per Trainer"} — {label}</CardTitle></CardHeader>
           <CardContent>
             <div ref={totalRef} className="h-72 w-full bg-card p-2">
               <ResponsiveContainer width="100%" height="100%">
@@ -168,7 +177,7 @@ function GrafikPage() {
           </CardContent>
         </Card>
         <Card className="shadow-card border-0">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Medal className="h-4 w-4 text-warning" /> Ranking Trainer</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Medal className="h-4 w-4 text-warning" /> {isTrainer ? "Posisi Anda" : "Ranking Trainer"}</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {ranking.map((r, i) => (
               <div key={r.name} className={`flex items-center gap-3 rounded-lg p-2.5 ${i === 0 ? "bg-primary-soft" : "bg-muted/60"}`}>
