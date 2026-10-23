@@ -1,33 +1,20 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import {
-  LayoutDashboard,
-  Users,
-  BookOpen,
-  CalendarDays,
-  BarChart3,
-  FileText,
-  Menu,
-  ShieldCheck,
-  Palette,
-  MessageSquareHeart,
-  LogOut,
+  LayoutDashboard, Users, BookOpen, CalendarDays, BarChart3, FileText,
+  Menu, ShieldCheck, Palette, MessageSquareHeart, LogOut, Building2,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { superAdminQuery, useSettings } from "@/lib/appearance";
-import { useQuery } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 
 function SignOutButton() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { data: user } = useUserRole();
-const isTrainer = user?.role === "trainer";
   return (
     <button
       type="button"
@@ -46,22 +33,29 @@ const isTrainer = user?.role === "trainer";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/trainer", label: "Trainer", icon: Users },
+  { to: "/trainer", label: "Trainer", icon: Users, adminOnly: true },
   { to: "/program", label: "Program Training", icon: BookOpen },
   { to: "/jadwal", label: "Jadwal", icon: CalendarDays },
   { to: "/grafik", label: "Grafik Kinerja Trainer", icon: BarChart3 },
   { to: "/laporan", label: "Laporan", icon: FileText },
   { to: "/evaluasi-trainer", label: "Evaluasi Trainer", icon: MessageSquareHeart },
-  { to: "/pengaturan", label: "Pengaturan Perusahaan", icon: Palette },
+  { to: "/pengaturan", label: "Pengaturan Perusahaan", icon: Palette, adminOnly: true },
   { to: "/perusahaan", label: "Super Admin", icon: Building2, superOnly: true },
 ] as const;
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data: isSuper } = useQuery(superAdminQuery);
+  const { data: user } = useUserRole();
+  const isTrainer = user?.role === "trainer";
+
   return (
     <nav className="flex flex-col gap-1 px-3">
-      {NAV.filter((i) => !("superOnly" in i) || isSuper).map((item) => {
+      {NAV.filter((i) => {
+        if ("superOnly" in i && i.superOnly) return !!isSuper;
+        if ("adminOnly" in i && i.adminOnly) return !isTrainer;
+        return true;
+      }).map((item) => {
         const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
         return (
           <Link
