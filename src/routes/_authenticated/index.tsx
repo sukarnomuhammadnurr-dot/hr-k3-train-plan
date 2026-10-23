@@ -9,6 +9,7 @@ import { GenerateScheduleDialog } from "@/components/GenerateScheduleDialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { allSessionsQuery, schedulesQuery, trainersQuery, formatDate } from "@/lib/queries";
 import { TrainerAvatar, useSettings } from "@/lib/appearance";
+import { useUserRole } from "@/hooks/useUserRole";
 import bannerAsset from "@/assets/training-banner.jpg.asset.json";
 
 export const Route = createFileRoute("/_authenticated/")({
@@ -41,10 +42,19 @@ function StatCard({ icon: Icon, label, value, hint }: { icon: typeof Users; labe
 }
 
 function Dashboard() {
-  const { data: trainers = [] } = useQuery(trainersQuery);
-  const { data: schedules = [] } = useQuery(schedulesQuery);
-  const { data: sessions = [] } = useQuery(allSessionsQuery);
+  const { data: user } = useUserRole();
+  const isTrainer = user?.role === "trainer";
+  const trainerId = user?.trainerId;
+
+  const { data: allTrainers = [] } = useQuery(trainersQuery);
+  const { data: allSchedules = [] } = useQuery(schedulesQuery);
+  const { data: allSessions = [] } = useQuery(allSessionsQuery);
   const settings = useSettings();
+
+  // 🔑 FILTER DATA KALAU TRAINER
+  const trainers = isTrainer ? allTrainers.filter(t => t.id === trainerId) : allTrainers;
+  const sessions = isTrainer ? allSessions.filter(s => s.trainer_id === trainerId) : allSessions;
+  const schedules = allSchedules; // Jadwal global tetap ditampilin biar tau konteksnya
 
   const today = new Date().toISOString().slice(0, 10);
   const todaySessions = sessions.filter((s) => s.session_date === today && s.trainer_id);
@@ -63,8 +73,12 @@ function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="Dashboard" description="Ringkasan manajemen jadwal training K3/HSE" />
+      <PageHeader 
+        title={isTrainer ? "Dashboard Saya" : "Dashboard"} 
+        description={isTrainer ? "Ringkasan jadwal dan performa training Anda." : "Ringkasan manajemen jadwal training K3/HSE"} 
+      />
 
+      {/* Banner Hero: Sembunyikan tombol buat trainer */}
       <div
         className="relative mb-6 flex flex-col gap-5 overflow-hidden rounded-2xl p-6 text-primary-foreground shadow-lg md:flex-row md:items-center md:justify-between md:p-8"
         style={{
@@ -75,33 +89,51 @@ function Dashboard() {
       >
         <div className="relative z-10" style={{ textShadow: "0 1px 8px rgba(0,0,0,0.35)" }}>
           <div className="text-xs font-semibold uppercase tracking-widest opacity-80">TrainPlan</div>
-          <h2 className="mt-1 text-2xl font-bold md:text-3xl">Manajemen Jadwal Training</h2>
+          <h2 className="mt-1 text-2xl font-bold md:text-3xl">{isTrainer ? "Jadwal Training Anda" : "Manajemen Jadwal Training"}</h2>
           <p className="mt-2 max-w-xl text-sm opacity-90">
-            Susun jadwal harian secara otomatis dengan rotasi trainer round robin yang adil dan seimbang.
+            {isTrainer 
+              ? "Lihat jadwal mengajar Anda dan pantau hasil evaluasi dari peserta."
+              : "Susun jadwal harian secara otomatis dengan rotasi trainer round robin yang adil dan seimbang."}
           </p>
         </div>
-        <div className="relative z-10">
-          <GenerateScheduleDialog
-            trigger={
-              <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
-                Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
-              </Button>
-            }
-          />
-        </div>
+        
+        {/* Tombol Buat Jadwal cuma buat Admin */}
+        {!isTrainer && (
+          <div className="relative z-10">
+            <GenerateScheduleDialog
+              trigger={
+                <Button size="lg" variant="secondary" className="gap-2 font-semibold shadow-lg">
+                  Buat Jadwal Otomatis <ArrowRight className="h-4 w-4" />
+                </Button>
+              }
+            />
+          </div>
+        )}
       </div>
 
+      {/* Card Statistik */}
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Users} label="Total Trainer" value={trainers.length} hint={`${trainers.filter((t) => t.status === "Aktif").length} aktif`} />
-        <StatCard icon={Layers} label="Jumlah Kelas" value={totalClasses} hint={`${activeSchedules.length} jadwal sedang berjalan`} />
-        <StatCard icon={Clock} label="Total Sesi Trainer / Hari" value={todaySessions.length} hint={`Hari ini, ${formatDate(today)}`} />
-        <StatCard icon={CalendarDays} label="Jumlah Jadwal Dibuat" value={schedules.length} hint={`${sessions.length} total sesi tercatat`} />
+        {isTrainer ? (
+          <>
+            <StatCard icon={CalendarDays} label="Jadwal Aktif" value={activeSchedules.length} hint="Jadwal sedang berjalan" />
+            <StatCard icon={Clock} label="Sesi Anda Hari Ini" value={todaySessions.length} hint={`Hari ini, ${formatDate(today)}`} />
+            <StatCard icon={Layers} label="Total Sesi Anda" value={sessions.length} hint="Sepanjang waktu" />
+            <StatCard icon={Trophy} label="Total Kelas" value={totalClasses} hint="Seluruh perusahaan" />
+          </>
+        ) : (
+          <>
+            <StatCard icon={Users} label="Total Trainer" value={trainers.length} hint={`${trainers.filter((t) => t.status === "Aktif").length} aktif`} />
+            <StatCard icon={Layers} label="Jumlah Kelas" value={totalClasses} hint={`${activeSchedules.length} jadwal sedang berjalan`} />
+            <StatCard icon={Clock} label="Total Sesi Trainer / Hari" value={todaySessions.length} hint={`Hari ini, ${formatDate(today)}`} />
+            <StatCard icon={CalendarDays} label="Jumlah Jadwal Dibuat" value={schedules.length} hint={`${sessions.length} total sesi tercatat`} />
+          </>
+        )}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="shadow-card border-0">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><Trophy className="h-4 w-4 text-warning" /> Trainer Terbanyak Mengisi Materi</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base"><Trophy className="h-4 w-4 text-warning" /> {isTrainer ? "Performa Anda" : "Trainer Terbanyak Mengisi Materi"}</CardTitle>
           </CardHeader>
           <CardContent>
             {top && top.count > 0 ? (
@@ -112,13 +144,13 @@ function Dashboard() {
                 <div className="mt-2"><StatusBadge status={top.status} /></div>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">Belum ada jadwal. Buat jadwal otomatis untuk mulai.</p>
+              <p className="text-sm text-muted-foreground">Belum ada data sesi.</p>
             )}
           </CardContent>
         </Card>
 
         <Card className="shadow-card border-0">
-          <CardHeader><CardTitle className="text-base">Jumlah Sesi per Trainer</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">{isTrainer ? "Sesi Anda" : "Jumlah Sesi per Trainer"}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {perTrainer.map((t) => (
               <div key={t.id}>
@@ -150,14 +182,16 @@ function Dashboard() {
                 </Link>
               );
             })}
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              {trainers.filter((t) => t.status !== "Aktif").map((t) => (
-                <div key={t.id} className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs">
-                  <TrainerAvatar name={t.name} size={22} /><span className="truncate">{t.name}</span>
-                  <StatusBadge status={t.status} />
-                </div>
-              ))}
-            </div>
+            {!isTrainer && (
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {trainers.filter((t) => t.status !== "Aktif").map((t) => (
+                  <div key={t.id} className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs">
+                    <TrainerAvatar name={t.name} size={22} /><span className="truncate">{t.name}</span>
+                    <StatusBadge status={t.status} />
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
