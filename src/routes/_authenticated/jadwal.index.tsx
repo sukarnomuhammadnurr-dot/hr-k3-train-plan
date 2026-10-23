@@ -14,14 +14,13 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { schedulesQuery, formatDate } from "@/lib/queries";
 import { addDays } from "@/lib/scheduler";
+import { useUserRole } from "@/hooks/useUserRole";
 
 export const Route = createFileRoute("/_authenticated/jadwal/")({
   head: () => ({
     meta: [
       { title: "Jadwal — TrainPlan" },
       { name: "description", content: "Daftar jadwal training dan generator jadwal otomatis dengan rotasi trainer." },
-      { property: "og:title", content: "Jadwal — TrainPlan" },
-      { property: "og:description", content: "Daftar jadwal training dan generator jadwal otomatis dengan rotasi trainer." },
     ],
   }),
   component: JadwalList,
@@ -29,6 +28,9 @@ export const Route = createFileRoute("/_authenticated/jadwal/")({
 
 function JadwalList() {
   const qc = useQueryClient();
+  const { data: user } = useUserRole();
+  const isTrainer = user?.role === "trainer";
+
   const { data: schedules = [], isLoading } = useQuery(schedulesQuery);
   const remove = useMutation({
     mutationFn: async (id: string) => {
@@ -44,14 +46,20 @@ function JadwalList() {
 
   return (
     <div>
-      <PageHeader title="Jadwal" description="Buat jadwal otomatis dan kelola jadwal yang sudah ada." actions={<GenerateScheduleDialog />} />
+      <PageHeader 
+        title="Jadwal" 
+        description={isTrainer ? "Daftar jadwal training yang sedang berjalan." : "Buat jadwal otomatis dan kelola jadwal yang sudah ada."} 
+        actions={!isTrainer ? <GenerateScheduleDialog /> : undefined} 
+      />
       {isLoading && <p className="text-sm text-muted-foreground">Memuat…</p>}
       {!isLoading && schedules.length === 0 && (
         <Card className="shadow-card border-0 border-dashed">
           <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary"><CalendarDays className="h-7 w-7" /></div>
             <p className="font-semibold">Belum ada jadwal</p>
-            <p className="max-w-sm text-sm text-muted-foreground">Klik "Buat Jadwal Otomatis" untuk menyusun jadwal dengan rotasi trainer round robin.</p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {isTrainer ? "Belum ada jadwal training yang dibuat oleh Admin." : 'Klik "Buat Jadwal Otomatis" untuk menyusun jadwal dengan rotasi trainer round robin.'}
+            </p>
           </CardContent>
         </Card>
       )}
@@ -70,21 +78,26 @@ function JadwalList() {
                 </div>
               </Link>
               <Badge variant="secondary">{s.class_count} Kelas</Badge>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Hapus jadwal "{s.title}"?</AlertDialogTitle>
-                    <AlertDialogDescription>Semua sesi dan riwayat perubahan pada jadwal ini ikut terhapus.</AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Batal</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => remove.mutate(s.id)}>Hapus</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              
+              {/* Hapus cuma buat Admin */}
+              {!isTrainer && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Hapus jadwal "{s.title}"?</AlertDialogTitle>
+                      <AlertDialogDescription>Semua sesi dan riwayat perubahan pada jadwal ini ikut terhapus.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Batal</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => remove.mutate(s.id)}>Hapus</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+
               <Button asChild variant="outline" size="sm">
                 <Link to="/jadwal/$id" params={{ id: s.id }}>Buka <ChevronRight className="h-4 w-4" /></Link>
               </Button>
