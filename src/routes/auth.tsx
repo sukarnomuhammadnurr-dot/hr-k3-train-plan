@@ -327,4 +327,3 @@ function AuthPage() {
     </div>
   );
 }
-Kala
