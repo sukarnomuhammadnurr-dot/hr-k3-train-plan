@@ -261,7 +261,18 @@ function EvalAdmin() {
         }
       />
 
-      <EvalReportDialog key={report ?? "none"} open={!!report} onOpenChange={(v) => !v && setReport(null)} rows={rows} trainers={trainers} monthly={report === "monthly"} />
+         <EvalReportDialog
+        key={report ?? "none"}
+        open={!!report}
+        onOpenChange={(v) => !v && setReport(null)}
+        rows={report === "monthly" ? rows.filter((r) => {
+          const d = new Date(r.created_at);
+          return (year === "all" || d.getFullYear() === Number(year)) && (month === "all" || d.getMonth() === Number(month));
+        }) : filtered}
+        trainers={trainers}
+        monthly={report === "monthly"}
+        periodLabel={period}
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="shadow-card border-0 lg:col-span-2">
