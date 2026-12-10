@@ -43,7 +43,7 @@ function SignOutButton({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
           setSigningOut(false);
         }
       }}
-      className="group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/90 transition-all duration-200 hover:bg-rose-500/20 hover:text-white active:scale-[0.98] disabled:opacity-60"
+      className="group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/85 transition-all duration-200 hover:bg-rose-500/20 hover:text-white active:scale-[0.98] disabled:opacity-60"
     >
       <LogOut className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5" />
       <span>{signingOut ? "Keluar..." : "Keluar"}</span>
@@ -80,9 +80,8 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   );
 
   return (
-    <nav className="flex-1 overflow-y-auto py-4 pl-3 pr-0">
+    <nav className="flex-1 overflow-y-auto pt-6 pb-4 pl-3 pr-0">
       <div className="relative flex flex-col gap-1">
-        {/* Indikator Tab Melengkung (Sliding Smooth) */}
         {activeIndex >= 0 && (
           <div
             aria-hidden="true"
@@ -91,7 +90,6 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
             }}
             className="pointer-events-none absolute left-0 right-0 top-0 z-0 h-11 rounded-l-full bg-background transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
           >
-            {/* Lengkungan cekung sudut kanan atas */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-5 right-0 h-5 w-5 bg-background"
@@ -100,7 +98,6 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
                 maskImage: "radial-gradient(circle at 0 0, transparent 20px, black 20.5px)",
               }}
             />
-            {/* Lengkungan cekung sudut kanan bawah */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -bottom-5 right-0 h-5 w-5 bg-background"
@@ -147,7 +144,7 @@ export function AppLogo({ className }: { className?: string }) {
     return (
       <div
         className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-md ring-1 ring-white/25 transition-transform duration-300",
+          "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-sm ring-1 ring-white/25 transition-transform duration-300",
           className,
         )}
       >
@@ -158,7 +155,7 @@ export function AppLogo({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-md ring-1 ring-white/20 transition-transform duration-300",
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm ring-1 ring-white/20 transition-transform duration-300",
         className,
       )}
     >
@@ -173,10 +170,10 @@ function Brand() {
     <div className="group flex items-center gap-3 border-b border-white/10 px-5 py-5">
       <AppLogo className="group-hover:scale-105" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-base font-bold leading-tight text-sidebar-primary-foreground">
+        <div className="truncate text-base font-bold leading-tight tracking-tight text-sidebar-primary-foreground">
           {s?.name ?? "TrainPlan"}
         </div>
-        <div className="truncate text-[11px] font-medium tracking-wide text-sidebar-foreground/75">
+        <div className="mt-0.5 truncate text-[11px] font-medium tracking-wide text-sidebar-foreground/70">
           TrainPlan · {s?.code ?? "Training Scheduler"}
         </div>
       </div>
@@ -207,22 +204,19 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }
       `}</style>
 
-      {/* Sidebar Desktop (tanpa border-r agar tab melengkung menyatu ke konten) */}
       <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col md:flex">
         <Brand />
         <NavItems />
         <div className="mt-auto border-t border-white/10 p-3">
           <SignOutButton />
-          <div className="px-3.5 pt-3 pb-1 text-[11px] text-sidebar-foreground/55">
+          <div className="px-3.5 pt-2.5 pb-1 text-[11px] text-sidebar-foreground/50">
             © 2026 TrainPlan · Manajemen Training
           </div>
         </div>
       </aside>
 
-      {/* Content Area */}
       <div className="flex min-w-0 flex-1 flex-col bg-background">
-        {/* Topbar Mobile */}
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur-md md:hidden">
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border/70 bg-card/85 px-4 backdrop-blur-md md:hidden">
           <Button
             variant="ghost"
             size="icon"
@@ -236,7 +230,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <span className="truncate font-bold tracking-tight text-primary">TrainPlan</span>
         </header>
 
-        {/* Drawer Mobile */}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent
             side="left"
@@ -247,16 +240,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <NavItems onNavigate={() => setOpen(false)} />
             <div className="mt-auto border-t border-white/10 p-3">
               <SignOutButton onAfterSignOut={() => setOpen(false)} />
-              <div className="px-3.5 pt-3 pb-1 text-[11px] text-sidebar-foreground/55">
+              <div className="px-3.5 pt-2.5 pb-1 text-[11px] text-sidebar-foreground/50">
                 © 2026 TrainPlan · Manajemen Training
               </div>
             </div>
           </SheetContent>
         </Sheet>
 
-        {/* Main Content dengan transisi halus tiap ganti halaman */}
         <main className="print-area flex-1 p-4 md:p-8">
-          <div key={pathname} className="tp-page-enter">
+          <div key={pathname} className="tp-page-enter mx-auto max-w-[1440px]">
             {children}
           </div>
         </main>
@@ -275,9 +267,9 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-[28px]">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
