@@ -13,7 +13,6 @@ import {
   MessageSquareHeart,
   LogOut,
   Building2,
-  ChevronRight,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -70,50 +69,72 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   const { data: user } = useUserRole();
   const isTrainer = user?.role === "trainer";
 
+  const visibleNav = NAV.filter((i) => {
+    if ("superOnly" in i && i.superOnly) return !!isSuper;
+    if ("adminOnly" in i && i.adminOnly) return !isTrainer;
+    return true;
+  });
+
+  const activeIndex = visibleNav.findIndex((item) =>
+    item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
+  );
+
   return (
-    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2">
-      {NAV.filter((i) => {
-        if ("superOnly" in i && i.superOnly) return !!isSuper;
-        if ("adminOnly" in i && i.adminOnly) return !isTrainer;
-        return true;
-      }).map((item) => {
-        const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            onClick={onNavigate}
-            className={cn(
-              "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98]",
-              active
-                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-black/15"
-                : "text-sidebar-foreground/85 hover:bg-sidebar-accent/80 hover:text-sidebar-accent-foreground",
-            )}
+    <nav className="flex-1 overflow-y-auto py-4 pl-3 pr-0">
+      <div className="relative flex flex-col gap-1">
+        {/* Indikator Tab Putih Melengkung (Sliding Smooth) */}
+        {activeIndex >= 0 && (
+          <div
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(0, ${activeIndex * 48}px, 0)`,
+            }}
+            className="pointer-events-none absolute left-0 right-0 top-0 z-0 h-11 rounded-l-full bg-background transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
           >
-            {active && (
-              <span
-                aria-hidden="true"
-                className="absolute left-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-white/90"
-              />
-            )}
-            <item.icon
+            {/* Lengkungan cekung sudut kanan atas */}
+            <svg
+              viewBox="0 0 20 20"
+              className="absolute -top-5 right-0 h-5 w-5 text-background"
+              aria-hidden="true"
+            >
+              <path d="M20,0 L20,20 L0,20 A20,20 0 0,0 20,0 Z" fill="currentColor" />
+            </svg>
+            {/* Lengkungan cekung sudut kanan bawah */}
+            <svg
+              viewBox="0 0 20 20"
+              className="absolute -bottom-5 right-0 h-5 w-5 text-background"
+              aria-hidden="true"
+            >
+              <path d="M0,0 L20,0 L20,20 A20,20 0 0,0 0,0 Z" fill="currentColor" />
+            </svg>
+          </div>
+        )}
+
+        {visibleNav.map((item, idx) => {
+          const active = idx === activeIndex;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
               className={cn(
-                "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
-                active ? "scale-105" : "group-hover:translate-x-0.5",
-              )}
-            />
-            <span className="flex-1 truncate">{item.label}</span>
-            <ChevronRight
-              className={cn(
-                "h-3.5 w-3.5 shrink-0 transition-all duration-200",
+                "group relative z-10 flex h-11 items-center gap-3 rounded-l-full pl-4 pr-4 text-sm transition-colors duration-200 active:scale-[0.98]",
                 active
-                  ? "translate-x-0 opacity-80"
-                  : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60",
+                  ? "font-semibold text-primary"
+                  : "mr-3 rounded-r-full font-medium text-sidebar-foreground/85 hover:bg-white/10 hover:text-white",
               )}
-            />
-          </Link>
-        );
-      })}
+            >
+              <item.icon
+                className={cn(
+                  "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
+                  active ? "scale-110 text-primary" : "group-hover:translate-x-0.5",
+                )}
+              />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }
@@ -184,8 +205,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }
       `}</style>
 
-      {/* Sidebar Desktop */}
-      <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border shadow-xl shadow-black/10 md:flex">
+      {/* Sidebar Desktop (tanpa border-r agar tab melengkung menyatu ke konten) */}
+      <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col md:flex">
         <Brand />
         <NavItems />
         <div className="mt-auto border-t border-white/10 p-3">
@@ -197,7 +218,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-background">
         {/* Topbar Mobile */}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur-md md:hidden">
           <Button
@@ -217,7 +238,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent
             side="left"
-            className="gradient-sidebar flex w-72 flex-col border-sidebar-border p-0 text-sidebar-foreground"
+            className="gradient-sidebar flex w-72 flex-col border-0 p-0 text-sidebar-foreground"
           >
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <Brand />
