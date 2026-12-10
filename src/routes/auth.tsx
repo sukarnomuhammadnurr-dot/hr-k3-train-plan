@@ -63,7 +63,7 @@ function TrainPlanLoginLogo() {
     <div className="flex items-center gap-3 select-none">
       <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-[0_6px_18px_rgba(0,40,90,0.22)]">
         <img
-          src="/tp-logo.jpg"
+          src="/tp-logo.jpeg"
           alt="Logo TrainPlan"
           className="h-full w-full scale-110 object-contain"
         />
