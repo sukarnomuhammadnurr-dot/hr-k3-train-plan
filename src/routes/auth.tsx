@@ -61,25 +61,12 @@ function isEmailValid(v: string) {
 function TrainPlanLoginLogo() {
   return (
     <div className="flex items-center gap-3 select-none">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-[0_6px_18px_rgba(0,40,90,0.22)]">
-        <svg
-          viewBox="0 0 64 64"
-          className="h-7 w-7"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M11 16H36V23.5H27.25V48H19.75V23.5H11V16Z"
-            fill="#081E44"
-          />
-          <path
-            fillRule="evenodd"
-            clipRule="evenodd"
-            d="M32 16H45.5C51.8513 16 56 19.95 56 26C56 32.05 51.8513 36 45.5 36H39.5V48H32V16ZM39.5 23V29H45C47.5 29 48.8 27.85 48.8 26C48.8 24.15 47.5 23 45 23H39.5Z"
-            fill="#1565FA"
-          />
-        </svg>
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 shadow-[0_6px_18px_rgba(0,40,90,0.22)]">
+        <img
+          src="/tp-logo.jpg"
+          alt="Logo TrainPlan"
+          className="h-full w-full scale-110 object-contain"
+        />
       </div>
       <div className="flex flex-col leading-none">
         <span className="text-[18px] font-bold tracking-tight text-white">
