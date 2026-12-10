@@ -82,7 +82,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="flex-1 overflow-y-auto py-4 pl-3 pr-0">
       <div className="relative flex flex-col gap-1">
-        {/* Indikator Tab Putih Melengkung (Sliding Smooth) */}
+        {/* Indikator Tab Melengkung (Sliding Smooth) */}
         {activeIndex >= 0 && (
           <div
             aria-hidden="true"
@@ -92,21 +92,23 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
             className="pointer-events-none absolute left-0 right-0 top-0 z-0 h-11 rounded-l-full bg-background transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
           >
             {/* Lengkungan cekung sudut kanan atas */}
-            <svg
-              viewBox="0 0 20 20"
-              className="absolute -top-5 right-0 h-5 w-5 text-background"
+            <div
               aria-hidden="true"
-            >
-              <path d="M20,0 L20,20 L0,20 A20,20 0 0,0 20,0 Z" fill="currentColor" />
-            </svg>
+              className="pointer-events-none absolute -top-5 right-0 h-5 w-5 bg-background"
+              style={{
+                WebkitMaskImage: "radial-gradient(circle at 0 0, transparent 20px, black 20.5px)",
+                maskImage: "radial-gradient(circle at 0 0, transparent 20px, black 20.5px)",
+              }}
+            />
             {/* Lengkungan cekung sudut kanan bawah */}
-            <svg
-              viewBox="0 0 20 20"
-              className="absolute -bottom-5 right-0 h-5 w-5 text-background"
+            <div
               aria-hidden="true"
-            >
-              <path d="M0,0 L20,0 L20,20 A20,20 0 0,0 0,0 Z" fill="currentColor" />
-            </svg>
+              className="pointer-events-none absolute -bottom-5 right-0 h-5 w-5 bg-background"
+              style={{
+                WebkitMaskImage: "radial-gradient(circle at 0 100%, transparent 20px, black 20.5px)",
+                maskImage: "radial-gradient(circle at 0 100%, transparent 20px, black 20.5px)",
+              }}
+            />
           </div>
         )}
 
