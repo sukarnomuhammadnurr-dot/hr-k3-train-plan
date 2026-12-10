@@ -173,14 +173,7 @@ function AuthPage() {
   }
 
   return (
-    <div
-      className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#f8fafc] lg:flex-row"
-      style={{
-        backgroundImage:
-          "radial-gradient(rgba(148, 163, 184, 0.34) 1.2px, transparent 1.2px)",
-        backgroundSize: "20px 20px",
-      }}
-    >
+    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#f8fafc] lg:flex-row">
       <style>{`
         @keyframes tp-float {
           0%, 100% { transform: translateY(0px); }
@@ -190,6 +183,21 @@ function AuthPage() {
           animation: tp-float 6s ease-in-out infinite;
         }
       `}</style>
+
+      {/* Partial Faded Dot-Grid Background (Right / Outer Area Only) */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 hidden lg:block"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(148, 163, 184, 0.36) 1.3px, transparent 1.3px)",
+          backgroundSize: "20px 20px",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 62% 85% at 92% 42%, rgba(0,0,0,1) 20%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 88%)",
+          maskImage:
+            "radial-gradient(ellipse 62% 85% at 92% 42%, rgba(0,0,0,1) 20%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0) 88%)",
+        }}
+        aria-hidden="true"
+      />
 
       {/* Desktop Left Blue S-Curve Wave Background */}
       <div className="pointer-events-none absolute inset-y-0 left-0 z-0 hidden w-[56%] lg:block">
