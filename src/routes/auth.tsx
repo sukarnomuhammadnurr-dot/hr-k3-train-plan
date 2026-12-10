@@ -44,7 +44,9 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return; // Mencegah double submit
     setBusy(true);
+    
     try {
       if (mode === "in") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -54,7 +56,10 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin, data: { company_name: company.trim() } },
+          options: { 
+            emailRedirectTo: window.location.origin, 
+            data: { company_name: company.trim() } 
+          },
         });
         if (error) throw error;
         toast.success("Cek email Anda untuk konfirmasi akun, lalu masuk.");
@@ -97,13 +102,9 @@ function AuthPage() {
       <div className="grid min-h-screen w-full grid-cols-1 lg:grid-cols-12">
         {/* KIRI: GELOMBANG BIRU ORGANIK + ILUSTRASI TRAINING */}
         <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden p-6 sm:p-10 lg:col-span-6 lg:min-h-screen lg:p-12">
+          
           {/* Wave Desktop */}
-          <svg
-            viewBox="0 0 700 800"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
-          >
+          <svg viewBox="0 0 700 800" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block">
             <defs>
               <linearGradient id="tpBlueWaveDesktop" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#004e9f" />
@@ -111,29 +112,18 @@ function AuthPage() {
                 <stop offset="100%" stopColor="#0ea5e9" />
               </linearGradient>
             </defs>
-            <path
-              d="M0,0 L460,0 C400,150 520,240 610,330 C710,430 690,650 500,800 L0,800 Z"
-              fill="url(#tpBlueWaveDesktop)"
-            />
+            <path d="M0,0 L460,0 C400,150 520,240 610,330 C710,430 690,650 500,800 L0,800 Z" fill="url(#tpBlueWaveDesktop)" />
           </svg>
 
           {/* Wave Mobile */}
-          <svg
-            viewBox="0 0 400 280"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 block h-full w-full lg:hidden"
-          >
+          <svg viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 block h-full w-full lg:hidden">
             <defs>
               <linearGradient id="tpBlueWaveMobile" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#004e9f" />
                 <stop offset="100%" stopColor="#0284c7" />
               </linearGradient>
             </defs>
-            <path
-              d="M0,0 L400,0 L400,205 C300,265 130,275 0,230 Z"
-              fill="url(#tpBlueWaveMobile)"
-            />
+            <path d="M0,0 L400,0 L400,205 C300,265 130,275 0,230 Z" fill="url(#tpBlueWaveMobile)" />
           </svg>
 
           {/* Brand Header */}
@@ -153,25 +143,27 @@ function AuthPage() {
               src="/training-illustration.png"
               alt="Ilustrasi Sesi Training K3 dan HSE"
               className="tp-float w-full max-w-[260px] object-contain drop-shadow-[0_20px_30px_rgba(0,47,101,0.35)] sm:max-w-[340px] lg:max-w-[430px]"
+              onError={(e) => {
+                // Fallback jika gambar tidak ditemukan (mencegah broken image)
+                e.currentTarget.style.display = 'none';
+              }}
             />
           </div>
 
-<div className="relative z-10 hidden flex-col gap-1 text-xs text-sky-100/80 lg:flex">
-  <div>Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.</div>
-  <div className="text-[11px] text-sky-100/50">Designed &amp; Developed by Sukarno M. Nur</div>
-</div>
+          <div className="relative z-10 hidden flex-col gap-1 text-xs text-sky-100/80 lg:flex">
+            <div>Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.</div>
+            <div className="text-[11px] text-sky-100/50">Designed &amp; Developed by Sukarno M. Nur</div>
+          </div>
+        </div>
 
         {/* KANAN: FORM AUTH */}
         <div className="flex items-center justify-center p-6 sm:p-10 lg:col-span-6 lg:p-14">
           <div key={mode} className="tp-fade-up w-full max-w-md space-y-6">
+            
             {/* Heading */}
             <div className="space-y-1.5">
               <h1 className="text-3xl font-extrabold tracking-tight text-[#004e9f] sm:text-4xl">
-                {mode === "in"
-                  ? "Selamat Datang"
-                  : mode === "up"
-                  ? "Buat Akun Admin"
-                  : "Reset Password"}
+                {mode === "in" ? "Selamat Datang" : mode === "up" ? "Buat Akun Admin" : "Reset Password"}
               </h1>
               <p className="text-sm leading-relaxed text-slate-500">
                 {mode === "in"
@@ -184,12 +176,11 @@ function AuthPage() {
 
             {/* Form */}
             <form onSubmit={submit} className="space-y-3.5">
+              
+              {/* Input Nama Perusahaan (Hanya Mode Daftar) */}
               {mode === "up" && (
                 <div className="space-y-1">
-                  <label
-                    htmlFor="company"
-                    className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
-                  >
+                  <label htmlFor="company" className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15">
                     <Building2 className="h-5 w-5 shrink-0 text-slate-400" />
                     <div className="flex-1">
                       <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -211,11 +202,8 @@ function AuthPage() {
                 </div>
               )}
 
-              {/* Email */}
-              <label
-                htmlFor="email"
-                className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
-              >
+              {/* Input Email */}
+              <label htmlFor="email" className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15">
                 <Mail className="h-5 w-5 shrink-0 text-slate-400" />
                 <div className="flex-1">
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -238,12 +226,9 @@ function AuthPage() {
                 )}
               </label>
 
-              {/* Password */}
+              {/* Input Password (Kecuali Mode Lupa Password) */}
               {mode !== "forgot" && (
-                <label
-                  htmlFor="pw"
-                  className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
-                >
+                <label htmlFor="pw" className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15">
                   <Lock className="h-5 w-5 shrink-0 text-slate-400" />
                   <div className="flex-1">
                     <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -284,7 +269,7 @@ function AuthPage() {
                 </div>
               )}
 
-              {/* Tombol Pill Utama & Sekunder */}
+              {/* Tombol Action */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   type="submit"
