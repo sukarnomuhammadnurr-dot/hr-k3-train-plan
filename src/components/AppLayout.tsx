@@ -248,7 +248,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </Sheet>
 
         <main className="print-area flex-1 p-4 md:p-8">
-          <div key={pathname} className="tp-page-enter mx-auto max-w-[1440px]">
+          <div key={pathname} className="tp-page-enter w-full">
             {children}
           </div>
         </main>
