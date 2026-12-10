@@ -1,12 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowLeft, Building2, Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { AppLogo } from "@/components/AppLayout";
 
 export const Route = createFileRoute("/auth")({
@@ -34,6 +30,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const isEmailValid = /\S+@\S+\.\S+/.test(email);
 
   const friendlyError = (err: unknown) => {
     const msg = err instanceof Error ? err.message : "";
@@ -77,98 +75,256 @@ function AuthPage() {
   };
 
   return (
-    <div className="gradient-sidebar flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm border-0 shadow-xl">
-        <CardContent className="space-y-5 p-6">
-          <div className="flex items-center gap-3">
-            <AppLogo />
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#f4f7fb] text-slate-900">
+      <style>{`
+        @keyframes tpFloat {
+          0%, 100% { transform: translate3d(0, 0, 0); }
+          50% { transform: translate3d(0, -8px, 0); }
+        }
+        @keyframes tpFadeUp {
+          from { opacity: 0; transform: translate3d(0, 14px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .tp-float {
+          animation: tpFloat 5.5s ease-in-out infinite;
+          will-change: transform;
+        }
+        .tp-fade-up {
+          animation: tpFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+      `}</style>
+
+      <div className="grid min-h-screen w-full grid-cols-1 lg:grid-cols-12">
+        {/* KIRI: GELOMBANG BIRU ORGANIK + ILUSTRASI TRAINING */}
+        <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden p-6 sm:p-10 lg:col-span-6 lg:min-h-screen lg:p-12">
+          {/* Wave Desktop */}
+          <svg
+            viewBox="0 0 700 800"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+          >
+            <defs>
+              <linearGradient id="tpBlueWaveDesktop" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#004e9f" />
+                <stop offset="55%" stopColor="#0284c7" />
+                <stop offset="100%" stopColor="#0ea5e9" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,0 L460,0 C400,150 520,240 610,330 C710,430 690,650 500,800 L0,800 Z"
+              fill="url(#tpBlueWaveDesktop)"
+            />
+          </svg>
+
+          {/* Wave Mobile */}
+          <svg
+            viewBox="0 0 400 280"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 block h-full w-full lg:hidden"
+          >
+            <defs>
+              <linearGradient id="tpBlueWaveMobile" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#004e9f" />
+                <stop offset="100%" stopColor="#0284c7" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0,0 L400,0 L400,205 C300,265 130,275 0,230 Z"
+              fill="url(#tpBlueWaveMobile)"
+            />
+          </svg>
+
+          {/* Brand Header */}
+          <div className="relative z-10 flex items-center gap-3 text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-md">
+              <AppLogo />
+            </div>
             <div>
-              <div className="text-lg font-bold text-primary">TrainPlan</div>
-              <div className="text-xs text-muted-foreground">
-                {mode === "in" ? "Masuk sebagai admin" : mode === "up" ? "Daftar akun admin" : "Lupa password"}
-              </div>
+              <div className="text-lg font-extrabold tracking-tight text-white">TrainPlan</div>
+              <div className="text-xs font-medium text-sky-100">Training Scheduler K3 / HSE</div>
             </div>
           </div>
-          <form onSubmit={submit} className="space-y-3">
-            {mode === "up" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="company">Nama Perusahaan</Label>
-                <Input id="company" required placeholder="PT Contoh Sejahtera" value={company} onChange={(e) => setCompany(e.target.value)} />
-                <p className="text-xs text-muted-foreground">Perusahaan baru otomatis mendapat Company ID, dan Anda menjadi admin-nya.</p>
-              </div>
-            )}
+
+          {/* Ilustrasi Training */}
+          <div className="relative z-10 flex flex-1 items-center justify-center py-4 lg:py-8">
+            <img
+              src="/training-illustration.png"
+              alt="Ilustrasi Sesi Training K3 dan HSE"
+              className="tp-float w-full max-w-[260px] object-contain drop-shadow-[0_20px_30px_rgba(0,47,101,0.35)] sm:max-w-[340px] lg:max-w-[430px]"
+            />
+          </div>
+
+          <div className="relative z-10 hidden text-xs text-sky-100/80 lg:block">
+            Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.
+          </div>
+        </div>
+
+        {/* KANAN: FORM AUTH */}
+        <div className="flex items-center justify-center p-6 sm:p-10 lg:col-span-6 lg:p-14">
+          <div key={mode} className="tp-fade-up w-full max-w-md space-y-6">
+            {/* Heading */}
             <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              <h1 className="text-3xl font-extrabold tracking-tight text-[#004e9f] sm:text-4xl">
+                {mode === "in"
+                  ? "Selamat Datang"
+                  : mode === "up"
+                  ? "Buat Akun Admin"
+                  : "Reset Password"}
+              </h1>
+              <p className="text-sm leading-relaxed text-slate-500">
+                {mode === "in"
+                  ? "Masuk sebagai admin untuk mengelola jadwal training K3/HSE perusahaan Anda."
+                  : mode === "up"
+                  ? "Daftarkan perusahaan Anda untuk mulai mengatur jadwal training K3/HSE."
+                  : "Masukkan email Anda. Kami akan mengirim tautan untuk membuat password baru."}
+              </p>
             </div>
-            {mode !== "forgot" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="pw">Kata sandi</Label>
-                <div className="relative">
-                  <Input
-                    id="pw"
-                    type={showPw ? "text" : "password"}
+
+            {/* Form */}
+            <form onSubmit={submit} className="space-y-3.5">
+              {mode === "up" && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="company"
+                    className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
+                  >
+                    <Building2 className="h-5 w-5 shrink-0 text-slate-400" />
+                    <div className="flex-1">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                        Nama Perusahaan
+                      </span>
+                      <input
+                        id="company"
+                        required
+                        placeholder="PT Contoh Sejahtera"
+                        value={company}
+                        onChange={(e) => setCompany(e.target.value)}
+                        className="w-full border-0 bg-transparent p-0 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-0"
+                      />
+                    </div>
+                  </label>
+                  <p className="px-1 text-xs text-slate-500">
+                    Perusahaan baru otomatis mendapat Company ID, dan Anda menjadi admin-nya.
+                  </p>
+                </div>
+              )}
+
+              {/* Email */}
+              <label
+                htmlFor="email"
+                className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
+              >
+                <Mail className="h-5 w-5 shrink-0 text-slate-400" />
+                <div className="flex-1">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    Email
+                  </span>
+                  <input
+                    id="email"
+                    type="email"
                     required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pr-10"
+                    placeholder="nama@perusahaan.co.id"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full border-0 bg-transparent p-0 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-0"
                   />
+                </div>
+                {isEmailValid && (
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <Check className="h-3 w-3 stroke-[3]" />
+                  </span>
+                )}
+              </label>
+
+              {/* Password */}
+              {mode !== "forgot" && (
+                <label
+                  htmlFor="pw"
+                  className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
+                >
+                  <Lock className="h-5 w-5 shrink-0 text-slate-400" />
+                  <div className="flex-1">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      Kata Sandi
+                    </span>
+                    <input
+                      id="pw"
+                      type={showPw ? "text" : "password"}
+                      required
+                      minLength={6}
+                      placeholder="Minimal 6 karakter"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full border-0 bg-transparent p-0 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-0"
+                    />
+                  </div>
                   <button
                     type="button"
                     aria-label={showPw ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                     onClick={() => setShowPw(!showPw)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-primary"
+                    className="rounded-lg p-1 text-slate-400 transition-colors hover:text-[#0284c7]"
                   >
                     {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
+                </label>
+              )}
+
+              {/* Link Lupa Password */}
+              {mode === "in" && (
+                <div className="flex justify-end px-1">
+                  <button
+                    type="button"
+                    onClick={() => setMode("forgot")}
+                    className="text-xs font-semibold text-[#0284c7] transition-colors hover:text-[#004e9f] hover:underline"
+                  >
+                    Lupa password?
+                  </button>
                 </div>
+              )}
+
+              {/* Tombol Pill Utama & Sekunder */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full bg-gradient-to-r from-[#004e9f] to-[#0284c7] px-6 text-sm font-bold text-white shadow-lg shadow-sky-600/25 transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {mode === "in" ? "Masuk" : mode === "up" ? "Daftar" : "Kirim Tautan Reset"}
+                </button>
+
+                {mode !== "forgot" ? (
+                  <button
+                    type="button"
+                    onClick={() => setMode(mode === "in" ? "up" : "in")}
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:border-[#0284c7]/40 hover:bg-sky-50/50 hover:text-[#004e9f] active:scale-[0.98]"
+                  >
+                    {mode === "in" ? "Daftar" : "Masuk"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setMode("in")}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Kembali
+                  </button>
+                )}
               </div>
-            )}
-            {mode === "forgot" && (
-              <p className="text-xs text-muted-foreground">
-                Masukkan email Anda. Kami akan mengirim tautan untuk membuat password baru.
+            </form>
+
+            {mode !== "forgot" && (
+              <p className="pt-2 text-xs text-slate-400">
+                Setiap perusahaan memiliki data yang terpisah.
               </p>
             )}
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {mode === "in" ? "Masuk" : mode === "up" ? "Daftar" : "Kirim Tautan Reset"}
-            </Button>
-          </form>
-          <div className="space-y-1 text-center">
-            {mode === "in" && (
-              <button
-                type="button"
-                className="w-full text-center text-xs text-muted-foreground hover:text-primary"
-                onClick={() => setMode("forgot")}
-              >
-                Lupa password?
-              </button>
-            )}
-            {mode !== "forgot" && (
-              <button
-                type="button"
-                className="w-full text-center text-xs text-muted-foreground hover:text-primary"
-                onClick={() => setMode(mode === "in" ? "up" : "in")}
-              >
-                {mode === "in" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
-              </button>
-            )}
-            {mode !== "in" && (
-              <button
-                type="button"
-                className="w-full text-center text-xs text-muted-foreground hover:text-primary"
-                onClick={() => setMode("in")}
-              >
-                Kembali ke halaman masuk
-              </button>
-            )}
           </div>
-          {mode !== "forgot" && (
-            <p className="text-[11px] text-muted-foreground">Setiap perusahaan memiliki data yang terpisah.</p>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
+Kala
