@@ -1,8 +1,19 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import {
-  LayoutDashboard, Users, BookOpen, CalendarDays, BarChart3, FileText,
-  Menu, ShieldCheck, Palette, MessageSquareHeart, LogOut, Building2,
+  LayoutDashboard,
+  Users,
+  BookOpen,
+  CalendarDays,
+  BarChart3,
+  FileText,
+  Menu,
+  ShieldCheck,
+  Palette,
+  MessageSquareHeart,
+  LogOut,
+  Building2,
+  ChevronRight,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -12,21 +23,31 @@ import { superAdminQuery, useSettings } from "@/lib/appearance";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 
-function SignOutButton() {
+function SignOutButton({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+
   return (
     <button
       type="button"
+      disabled={signingOut}
       onClick={async () => {
-        await qc.cancelQueries();
-        qc.clear();
-        await supabase.auth.signOut();
-        navigate({ to: "/auth", replace: true });
+        setSigningOut(true);
+        try {
+          await qc.cancelQueries();
+          qc.clear();
+          await supabase.auth.signOut();
+          onAfterSignOut?.();
+          navigate({ to: "/auth", replace: true });
+        } finally {
+          setSigningOut(false);
+        }
       }}
-      className="mx-3 mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+      className="group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-sidebar-foreground/90 transition-all duration-200 hover:bg-rose-500/20 hover:text-white active:scale-[0.98] disabled:opacity-60"
     >
-      <LogOut className="h-4 w-4" /> Keluar
+      <LogOut className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5" />
+      <span>{signingOut ? "Keluar..." : "Keluar"}</span>
     </button>
   );
 }
@@ -50,7 +71,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   const isTrainer = user?.role === "trainer";
 
   return (
-    <nav className="flex flex-col gap-1 px-3">
+    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-2">
       {NAV.filter((i) => {
         if ("superOnly" in i && i.superOnly) return !!isSuper;
         if ("adminOnly" in i && i.adminOnly) return !isTrainer;
@@ -63,14 +84,33 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
             to={item.to}
             onClick={onNavigate}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+              "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98]",
               active
-                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md"
-                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-black/15"
+                : "text-sidebar-foreground/85 hover:bg-sidebar-accent/80 hover:text-sidebar-accent-foreground",
             )}
           >
-            <item.icon className="h-4.5 w-4.5 shrink-0" />
-            {item.label}
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute left-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-white/90"
+              />
+            )}
+            <item.icon
+              className={cn(
+                "h-[18px] w-[18px] shrink-0 transition-transform duration-200",
+                active ? "scale-105" : "group-hover:translate-x-0.5",
+              )}
+            />
+            <span className="flex-1 truncate">{item.label}</span>
+            <ChevronRight
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 transition-all duration-200",
+                active
+                  ? "translate-x-0 opacity-80"
+                  : "-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60",
+              )}
+            />
           </Link>
         );
       })}
@@ -80,10 +120,25 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppLogo({ className }: { className?: string }) {
   const s = useSettings();
-  if (s?.logo_url)
-    return <img src={s.logo_url} alt="Logo" className={cn("h-10 w-10 shrink-0 object-contain", className)} />;
+  if (s?.logo_url) {
+    return (
+      <div
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-md ring-1 ring-white/25 transition-transform duration-300",
+          className,
+        )}
+      >
+        <img src={s.logo_url} alt="Logo" className="h-full w-full object-contain" />
+      </div>
+    );
+  }
   return (
-    <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-md", className)}>
+    <div
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-md ring-1 ring-white/20 transition-transform duration-300",
+        className,
+      )}
+    >
       <ShieldCheck className="h-5 w-5" />
     </div>
   );
@@ -92,11 +147,15 @@ export function AppLogo({ className }: { className?: string }) {
 function Brand() {
   const s = useSettings();
   return (
-    <div className="flex items-center gap-3 px-5 py-6">
-      <AppLogo />
-      <div>
-        <div className="text-base font-bold leading-tight text-sidebar-primary-foreground">{s?.name ?? "TrainPlan"}</div>
-        <div className="text-[11px] tracking-wide text-sidebar-foreground/80">TrainPlan · {s?.code ?? "Training Scheduler"}</div>
+    <div className="group flex items-center gap-3 border-b border-white/10 px-5 py-5">
+      <AppLogo className="group-hover:scale-105" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-base font-bold leading-tight text-sidebar-primary-foreground">
+          {s?.name ?? "TrainPlan"}
+        </div>
+        <div className="truncate text-[11px] font-medium tracking-wide text-sidebar-foreground/75">
+          TrainPlan · {s?.code ?? "Training Scheduler"}
+        </div>
       </div>
     </div>
   );
@@ -104,34 +163,80 @@ function Brand() {
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border md:flex">
+    <div className="flex min-h-screen bg-background">
+      <style>{`
+        @keyframes tpPageIn {
+          from {
+            opacity: 0;
+            transform: translate3d(0, 8px, 0);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+          }
+        }
+        .tp-page-enter {
+          animation: tpPageIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+          will-change: transform, opacity;
+        }
+      `}</style>
+
+      {/* Sidebar Desktop */}
+      <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border shadow-xl shadow-black/10 md:flex">
         <Brand />
         <NavItems />
-        <SignOutButton />
-        <div className="mt-auto px-5 py-5 text-[11px] text-sidebar-foreground/60">
-          © 2026 TrainPlan · Sistem Manajemen Training
+        <div className="mt-auto border-t border-white/10 p-3">
+          <SignOutButton />
+          <div className="px-3.5 pt-3 pb-1 text-[11px] text-sidebar-foreground/55">
+            © 2026 TrainPlan · Manajemen Training
+          </div>
         </div>
       </aside>
 
+      {/* Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/80 px-4 backdrop-blur md:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Buka menu">
+        {/* Topbar Mobile */}
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-card/85 px-4 backdrop-blur-md md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setOpen(true)}
+            aria-label="Buka menu"
+            className="transition-transform active:scale-95"
+          >
             <Menu className="h-5 w-5" />
           </Button>
-          <AppLogo className="h-8 w-8" />
-          <span className="font-bold text-primary">TrainPlan</span>
+          <AppLogo className="h-8 w-8 rounded-lg" />
+          <span className="truncate font-bold tracking-tight text-primary">TrainPlan</span>
         </header>
+
+        {/* Drawer Mobile */}
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="left" className="gradient-sidebar w-72 border-sidebar-border p-0 text-sidebar-foreground">
+          <SheetContent
+            side="left"
+            className="gradient-sidebar flex w-72 flex-col border-sidebar-border p-0 text-sidebar-foreground"
+          >
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <Brand />
             <NavItems onNavigate={() => setOpen(false)} />
-            <SignOutButton />
+            <div className="mt-auto border-t border-white/10 p-3">
+              <SignOutButton onAfterSignOut={() => setOpen(false)} />
+              <div className="px-3.5 pt-3 pb-1 text-[11px] text-sidebar-foreground/55">
+                © 2026 TrainPlan · Manajemen Training
+              </div>
+            </div>
           </SheetContent>
         </Sheet>
-        <main className="print-area flex-1 p-4 md:p-8">{children}</main>
+
+        {/* Main Content dengan transisi halus tiap ganti halaman */}
+        <main className="print-area flex-1 p-4 md:p-8">
+          <div key={pathname} className="tp-page-enter">
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );
@@ -147,12 +252,12 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
