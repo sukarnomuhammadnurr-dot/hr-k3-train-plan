@@ -61,20 +61,18 @@ function isEmailValid(v: string) {
 function TrainPlanLoginLogo() {
   return (
     <div className="flex items-center gap-3 select-none">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-[0_8px_22px_rgba(8,30,68,0.22)] ring-1 ring-white/40">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-[0_6px_18px_rgba(0,40,90,0.22)]">
         <svg
           viewBox="0 0 64 64"
-          className="h-8 w-8"
+          className="h-7 w-7"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          {/* Letter T - Deep Navy */}
           <path
             d="M11 16H36V23.5H27.25V48H19.75V23.5H11V16Z"
             fill="#081E44"
           />
-          {/* Letter P - Electric Cobalt */}
           <path
             fillRule="evenodd"
             clipRule="evenodd"
@@ -84,11 +82,11 @@ function TrainPlanLoginLogo() {
         </svg>
       </div>
       <div className="flex flex-col leading-none">
-        <span className="text-[19px] font-bold tracking-tight text-white">
+        <span className="text-[18px] font-bold tracking-tight text-white">
           TrainPlan
         </span>
-        <span className="mt-1 text-[10px] font-semibold tracking-[0.18em] text-sky-200/80 uppercase">
-          K3 / HSE Scheduler
+        <span className="mt-1 text-[11px] font-medium text-sky-100/85">
+          Training Scheduler K3 / HSE
         </span>
       </div>
     </div>
@@ -176,47 +174,52 @@ function AuthPage() {
 
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#f4f7fb] lg:flex-row"
+      className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#f8fafc] lg:flex-row"
       style={{
         backgroundImage:
-          "radial-gradient(rgba(15, 23, 42, 0.075) 1px, transparent 1px)",
-        backgroundSize: "22px 22px",
+          "radial-gradient(rgba(148, 163, 184, 0.34) 1.2px, transparent 1.2px)",
+        backgroundSize: "20px 20px",
       }}
     >
       <style>{`
         @keyframes tp-float {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
+          50% { transform: translateY(-8px); }
         }
         .tp-float {
           animation: tp-float 6s ease-in-out infinite;
         }
       `}</style>
 
-      {/* Left Blue Wave Panel */}
-      <div className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#06183A] via-[#0B3175] to-[#1565FA] px-6 py-7 text-white lg:w-[50%] lg:px-12 lg:py-10">
-        {/* Subtle decorative background glow */}
-        <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-sky-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute right-0 bottom-0 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" />
-
-        {/* Desktop Organic Wave Divider */}
+      {/* Desktop Left Blue S-Curve Wave Background */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-0 hidden w-[56%] lg:block">
         <svg
-          viewBox="0 0 120 900"
+          viewBox="0 0 800 1000"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute top-0 -right-[1px] z-20 hidden h-full w-24 text-[#f4f7fb] lg:block"
+          className="h-full w-full"
           aria-hidden="true"
         >
+          <defs>
+            <linearGradient id="tpWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#004999" />
+              <stop offset="50%" stopColor="#0069C0" />
+              <stop offset="100%" stopColor="#0089DF" />
+            </linearGradient>
+          </defs>
           <path
-            d="M120,0 L120,900 L18,900 C78,740 8,570 52,410 C92,265 18,125 65,0 Z"
-            fill="currentColor"
+            d="M0,0 L560,0 C495,190 545,350 675,540 C795,715 745,875 615,1000 L0,1000 Z"
+            fill="url(#tpWaveGrad)"
           />
         </svg>
+      </div>
 
-        {/* Mobile Bottom Curve Divider */}
+      {/* Left Column Content */}
+      <div className="relative z-10 flex w-full shrink-0 flex-col justify-between bg-gradient-to-br from-[#004999] via-[#0069C0] to-[#0089DF] px-6 py-7 text-white lg:w-[48%] lg:bg-none lg:px-11 lg:py-9">
+        {/* Mobile Bottom Curve */}
         <svg
           viewBox="0 0 1440 80"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute -bottom-[1px] left-0 z-20 h-8 w-full text-[#f4f7fb] lg:hidden"
+          className="pointer-events-none absolute -bottom-[1px] left-0 z-20 h-8 w-full text-[#f8fafc] lg:hidden"
           aria-hidden="true"
         >
           <path
@@ -225,16 +228,16 @@ function AuthPage() {
           />
         </svg>
 
-        {/* Top Brand Logo (Login Only) */}
-        <div className="relative z-10 flex items-center justify-between">
+        {/* Top-Left Brand Logo (Login Only) */}
+        <div className="relative z-10">
           <TrainPlanLoginLogo />
         </div>
 
-        {/* Center Illustration with Soft Ambient Radial Glow */}
-        <div className="relative z-10 my-6 flex flex-1 items-center justify-center lg:my-0 lg:pr-10">
+        {/* Center Illustration + Soft Ambient Glow */}
+        <div className="relative z-10 my-6 flex flex-1 items-center justify-center lg:my-0 lg:pr-6">
           <div className="relative flex items-center justify-center">
             <div
-              className="pointer-events-none absolute h-[76%] w-[76%] rounded-full bg-sky-300/25 blur-3xl"
+              className="pointer-events-none absolute h-[78%] w-[78%] rounded-full bg-sky-200/30 blur-3xl"
               aria-hidden="true"
             />
             {!imgError ? (
@@ -242,17 +245,17 @@ function AuthPage() {
                 src="/training-illustration.png"
                 alt="Ilustrasi Pelatihan K3/HSE TrainPlan"
                 onError={() => setImgError(true)}
-                className="tp-float relative z-10 w-full max-w-[270px] object-contain drop-shadow-[0_24px_40px_rgba(4,16,44,0.42)] sm:max-w-[350px] lg:max-w-[490px]"
+                className="tp-float relative z-10 w-full max-w-[260px] object-contain drop-shadow-[0_22px_36px_rgba(0,38,90,0.35)] sm:max-w-[340px] lg:max-w-[460px]"
               />
             ) : (
-              <div className="relative z-10 flex h-64 w-64 items-center justify-center rounded-3xl border border-white/15 bg-white/10 text-center text-sm text-sky-100/80 backdrop-blur-md">
+              <div className="relative z-10 flex h-60 w-60 items-center justify-center rounded-3xl border border-white/20 bg-white/10 text-sm text-sky-100 backdrop-blur-md">
                 TrainPlan K3 / HSE
               </div>
             )}
           </div>
         </div>
 
-        {/* Bottom 2-Line Footer */}
+        {/* Bottom-Left 2-Line Footer */}
         <div className="relative z-10 hidden flex-col gap-1 text-xs text-sky-100/80 lg:flex">
           <div>Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.</div>
           <div className="text-[11px] text-sky-100/50">
@@ -261,23 +264,23 @@ function AuthPage() {
         </div>
       </div>
 
-      {/* Right Clean Form Panel */}
+      {/* Right Column Form */}
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-10 sm:px-10 lg:px-16">
-        <div className="w-full max-w-[430px]">
+        <div className="w-full max-w-[420px]">
           {mode === "forgot" && (
             <button
               type="button"
               onClick={() => setMode("in")}
-              className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-[#0B3175]"
+              className="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-[#004999]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Kembali ke halaman masuk
             </button>
           )}
 
-          {/* Clean Heading (Without PORTAL ADMIN K3 / HSE badge) */}
+          {/* Heading */}
           <div className="mb-7">
-            <h1 className="text-[28px] font-bold tracking-tight text-[#081E44] sm:text-[32px]">
+            <h1 className="text-[28px] font-bold tracking-tight text-[#0A2E5C] sm:text-[32px]">
               {mode === "in"
                 ? "Selamat Datang"
                 : mode === "up"
@@ -286,25 +289,24 @@ function AuthPage() {
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
               {mode === "in"
-                ? "Masuk untuk mengelola jadwal pelatihan dan sertifikasi."
+                ? "Masuk sebagai admin untuk mengelola jadwal training K3/HSE perusahaan Anda."
                 : mode === "up"
                 ? "Daftarkan akun admin baru untuk perusahaan Anda."
                 : "Masukkan email terdaftar untuk menerima tautan pemulihan."}
             </p>
           </div>
 
-          {/* Floating Input Cards Form */}
           <form onSubmit={onSubmit} className="space-y-4">
             {mode === "up" && (
-              <div className="group rounded-2xl border border-slate-200/85 bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(15,23,42,0.04)] backdrop-blur-sm transition focus-within:border-[#1565FA] focus-within:ring-4 focus-within:ring-[#1565FA]/10">
-                <label
-                  htmlFor="auth-company"
-                  className="block text-[11px] font-semibold tracking-wide text-slate-400 uppercase"
-                >
-                  Nama Perusahaan
-                </label>
-                <div className="mt-1 flex items-center gap-2.5">
-                  <Building2 className="h-4 w-4 shrink-0 text-slate-400 transition group-focus-within:text-[#1565FA]" />
+              <div className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/75 bg-white px-4 py-3 shadow-[0_6px_22px_rgba(15,23,42,0.05)] transition focus-within:border-[#0069C0] focus-within:ring-4 focus-within:ring-[#0069C0]/10">
+                <Building2 className="h-5 w-5 shrink-0 text-slate-400 transition group-focus-within:text-[#0069C0]" />
+                <div className="min-w-0 flex-1">
+                  <label
+                    htmlFor="auth-company"
+                    className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase"
+                  >
+                    Nama Perusahaan
+                  </label>
                   <input
                     id="auth-company"
                     type="text"
@@ -312,22 +314,22 @@ function AuthPage() {
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
                     placeholder="PT Nusantara Energi"
-                    className="w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none"
+                    className="mt-0.5 w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
               </div>
             )}
 
-            {/* Email Input Card */}
-            <div className="group rounded-2xl border border-slate-200/85 bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(15,23,42,0.04)] backdrop-blur-sm transition focus-within:border-[#1565FA] focus-within:ring-4 focus-within:ring-[#1565FA]/10">
-              <label
-                htmlFor="auth-email"
-                className="block text-[11px] font-semibold tracking-wide text-slate-400 uppercase"
-              >
-                Email
-              </label>
-              <div className="mt-1 flex items-center gap-2.5">
-                <Mail className="h-4 w-4 shrink-0 text-slate-400 transition group-focus-within:text-[#1565FA]" />
+            {/* Email Card */}
+            <div className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/75 bg-white px-4 py-3 shadow-[0_6px_22px_rgba(15,23,42,0.05)] transition focus-within:border-[#0069C0] focus-within:ring-4 focus-within:ring-[#0069C0]/10">
+              <Mail className="h-5 w-5 shrink-0 text-slate-400 transition group-focus-within:text-[#0069C0]" />
+              <div className="min-w-0 flex-1">
+                <label
+                  htmlFor="auth-email"
+                  className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase"
+                >
+                  Email
+                </label>
                 <input
                   id="auth-email"
                   type="email"
@@ -336,51 +338,42 @@ function AuthPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@perusahaan.co.id"
-                  className="w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none"
+                  className="mt-0.5 w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
                 />
-                {emailOk && (
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                    <Check className="h-3.5 w-3.5" />
-                  </span>
-                )}
               </div>
+              {emailOk && (
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+              )}
             </div>
 
-            {/* Password Input Card */}
+            {/* Password Card */}
             {mode !== "forgot" && (
-              <div className="group rounded-2xl border border-slate-200/85 bg-white/95 px-4 py-3 shadow-[0_6px_20px_rgba(15,23,42,0.04)] backdrop-blur-sm transition focus-within:border-[#1565FA] focus-within:ring-4 focus-within:ring-[#1565FA]/10">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="auth-password"
-                    className="block text-[11px] font-semibold tracking-wide text-slate-400 uppercase"
-                  >
-                    Kata Sandi
-                  </label>
-                  {mode === "in" && (
-                    <button
-                      type="button"
-                      onClick={() => setMode("forgot")}
-                      className="text-[11px] font-semibold text-[#1565FA] transition hover:text-[#0B3175]"
+              <div>
+                <div className="group flex items-center gap-3.5 rounded-2xl border border-slate-200/75 bg-white px-4 py-3 shadow-[0_6px_22px_rgba(15,23,42,0.05)] transition focus-within:border-[#0069C0] focus-within:ring-4 focus-within:ring-[#0069C0]/10">
+                  <Lock className="h-5 w-5 shrink-0 text-slate-400 transition group-focus-within:text-[#0069C0]" />
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="auth-password"
+                      className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase"
                     >
-                      Lupa password?
-                    </button>
-                  )}
-                </div>
-                <div className="mt-1 flex items-center gap-2.5">
-                  <Lock className="h-4 w-4 shrink-0 text-slate-400 transition group-focus-within:text-[#1565FA]" />
-                  <input
-                    id="auth-password"
-                    type={showPw ? "text" : "password"}
-                    required
-                    minLength={6}
-                    autoComplete={
-                      mode === "in" ? "current-password" : "new-password"
-                    }
-                    value={pw}
-                    onChange={(e) => setPw(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none"
-                  />
+                      Kata Sandi
+                    </label>
+                    <input
+                      id="auth-password"
+                      type={showPw ? "text" : "password"}
+                      required
+                      minLength={6}
+                      autoComplete={
+                        mode === "in" ? "current-password" : "new-password"
+                      }
+                      value={pw}
+                      onChange={(e) => setPw(e.target.value)}
+                      placeholder="Minimal 6 karakter"
+                      className="mt-0.5 w-full bg-transparent text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                    />
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowPw((s) => !s)}
@@ -398,21 +391,35 @@ function AuthPage() {
                     )}
                   </button>
                 </div>
+
+                {mode === "in" && (
+                  <div className="mt-2.5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setMode("forgot")}
+                      className="text-xs font-semibold text-[#0066CC] transition hover:text-[#004999]"
+                    >
+                      Lupa password?
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Action Pill Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* 50/50 Pill Buttons */}
+            <div className="grid grid-cols-2 gap-3.5 pt-2">
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0B3175] to-[#1565FA] px-7 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(21,101,250,0.28)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                className={`inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0059A8] to-[#007AD9] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(0,105,192,0.28)] transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 ${
+                  mode === "forgot" ? "col-span-2" : ""
+                }`}
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 {mode === "in"
                   ? "Masuk"
                   : mode === "up"
-                  ? "Daftar Sekarang"
+                  ? "Daftar"
                   : "Kirim Tautan Reset"}
               </button>
 
@@ -421,7 +428,7 @@ function AuthPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => setMode(mode === "in" ? "up" : "in")}
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.99] disabled:opacity-60"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-slate-200/85 bg-white px-6 text-sm font-semibold text-slate-800 shadow-[0_4px_14px_rgba(15,23,42,0.04)] transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.99] disabled:opacity-60"
                 >
                   {mode === "in" ? "Daftar" : "Masuk"}
                 </button>
@@ -429,8 +436,12 @@ function AuthPage() {
             </div>
           </form>
 
-          {/* Mobile Footer Fallback */}
-          <div className="mt-10 flex flex-col gap-0.5 text-center text-[11px] text-slate-400 lg:hidden">
+          <p className="mt-6 text-xs text-slate-400">
+            Setiap perusahaan memiliki data yang terpisah.
+          </p>
+
+          {/* Mobile Footer */}
+          <div className="mt-8 flex flex-col gap-0.5 text-center text-[11px] text-slate-400 lg:hidden">
             <div>Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.</div>
             <div>Designed &amp; Developed by Sukarno M. Nur</div>
           </div>
