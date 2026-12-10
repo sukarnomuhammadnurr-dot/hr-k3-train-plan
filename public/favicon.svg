@@ -1,19 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="tpBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#081E44" />
-      <stop offset="100%" stop-color="#1565FA" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#tpBg)" />
+  <rect width="64" height="64" rx="14" fill="#FFFFFF" />
   <path
-    d="M11 16 H41 L33 24 H27 V43 L19 51 V24 H11 Z"
-    fill="#FFFFFF"
+    d="M8 14 H41 L32 23 H25 V43 L16 52 V23 H8 Z"
+    fill="#081E44"
   />
   <path
     fill-rule="evenodd"
     clip-rule="evenodd"
-    d="M44 16 H50 L55 21 V33 L48 40 H39 V43 L31 51 V29 Z M39 24 V32 H46 L48 30 V26 L46 24 Z"
-    fill="#60A5FA"
+    d="M44 14 H51 L57 20 V33 L49 41 H39 V44 L30 53 V28 Z M39 23 V32 H47 L49 30 V25 L47 23 Z"
+    fill="#1565FA"
   />
 </svg>
