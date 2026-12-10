@@ -3,7 +3,6 @@ import { useState } from "react";
 import { ArrowLeft, Building2, Check, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { AppLogo } from "@/components/AppLayout";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -19,6 +18,25 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
+
+function TrainPlanLoginLogo() {
+  return (
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-md ring-1 ring-white/30">
+      <svg viewBox="0 0 64 64" className="h-full w-full" aria-hidden="true">
+        <path
+          d="M6 12 H40 L31 21 H24 V42 L15 51 V21 H6 Z"
+          fill="#081E44"
+        />
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M44 12 H52 L58 18 V32 L50 40 H39 V43 L30 52 V26 Z M39 21 V31 H48 L50 29 V23 L48 21 Z"
+          fill="#1565FA"
+        />
+      </svg>
+    </div>
+  );
+}
 
 type Mode = "in" | "up" | "forgot";
 
@@ -44,9 +62,9 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return; // Mencegah double submit
+    if (busy) return;
     setBusy(true);
-    
+
     try {
       if (mode === "in") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -56,9 +74,9 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { 
-            emailRedirectTo: window.location.origin, 
-            data: { company_name: company.trim() } 
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { company_name: company.trim() },
           },
         });
         if (error) throw error;
@@ -98,13 +116,16 @@ function AuthPage() {
           animation: tpFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
       `}</style>
-
       <div className="grid min-h-screen w-full grid-cols-1 lg:grid-cols-12">
         {/* KIRI: GELOMBANG BIRU ORGANIK + ILUSTRASI TRAINING */}
         <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden p-6 sm:p-10 lg:col-span-6 lg:min-h-screen lg:p-12">
-          
           {/* Wave Desktop */}
-          <svg viewBox="0 0 700 800" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block">
+          <svg
+            viewBox="0 0 700 800"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+          >
             <defs>
               <linearGradient id="tpBlueWaveDesktop" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#004e9f" />
@@ -112,25 +133,34 @@ function AuthPage() {
                 <stop offset="100%" stopColor="#0ea5e9" />
               </linearGradient>
             </defs>
-            <path d="M0,0 L460,0 C400,150 520,240 610,330 C710,430 690,650 500,800 L0,800 Z" fill="url(#tpBlueWaveDesktop)" />
+            <path
+              d="M0,0 L460,0 C400,150 520,240 610,330 C710,430 690,650 500,800 L0,800 Z"
+              fill="url(#tpBlueWaveDesktop)"
+            />
           </svg>
 
           {/* Wave Mobile */}
-          <svg viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 block h-full w-full lg:hidden">
+          <svg
+            viewBox="0 0 400 280"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 block h-full w-full lg:hidden"
+          >
             <defs>
               <linearGradient id="tpBlueWaveMobile" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#004e9f" />
                 <stop offset="100%" stopColor="#0284c7" />
               </linearGradient>
             </defs>
-            <path d="M0,0 L400,0 L400,205 C300,265 130,275 0,230 Z" fill="url(#tpBlueWaveMobile)" />
+            <path
+              d="M0,0 L400,0 L400,205 C300,265 130,275 0,230 Z"
+              fill="url(#tpBlueWaveMobile)"
+            />
           </svg>
 
-          {/* Brand Header */}
+          {/* Brand Header (khusus halaman Login) */}
           <div className="relative z-10 flex items-center gap-3 text-white">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-md">
-              <AppLogo />
-            </div>
+            <TrainPlanLoginLogo />
             <div>
               <div className="text-lg font-extrabold tracking-tight text-white">TrainPlan</div>
               <div className="text-xs font-medium text-sky-100">Training Scheduler K3 / HSE</div>
@@ -144,8 +174,7 @@ function AuthPage() {
               alt="Ilustrasi Sesi Training K3 dan HSE"
               className="tp-float w-full max-w-[260px] object-contain drop-shadow-[0_20px_30px_rgba(0,47,101,0.35)] sm:max-w-[340px] lg:max-w-[430px]"
               onError={(e) => {
-                // Fallback jika gambar tidak ditemukan (mencegah broken image)
-                e.currentTarget.style.display = 'none';
+                e.currentTarget.style.display = "none";
               }}
             />
           </div>
@@ -159,7 +188,6 @@ function AuthPage() {
         {/* KANAN: FORM AUTH */}
         <div className="flex items-center justify-center p-6 sm:p-10 lg:col-span-6 lg:p-14">
           <div key={mode} className="tp-fade-up w-full max-w-md space-y-6">
-            
             {/* Heading */}
             <div className="space-y-1.5">
               <h1 className="text-3xl font-extrabold tracking-tight text-[#004e9f] sm:text-4xl">
@@ -169,18 +197,19 @@ function AuthPage() {
                 {mode === "in"
                   ? "Masuk sebagai admin untuk mengelola jadwal training K3/HSE perusahaan Anda."
                   : mode === "up"
-                  ? "Daftarkan perusahaan Anda untuk mulai mengatur jadwal training K3/HSE."
-                  : "Masukkan email Anda. Kami akan mengirim tautan untuk membuat password baru."}
+                    ? "Daftarkan perusahaan Anda untuk mulai mengatur jadwal training K3/HSE."
+                    : "Masukkan email Anda. Kami akan mengirim tautan untuk membuat password baru."}
               </p>
             </div>
 
             {/* Form */}
             <form onSubmit={submit} className="space-y-3.5">
-              
-              {/* Input Nama Perusahaan (Hanya Mode Daftar) */}
               {mode === "up" && (
                 <div className="space-y-1">
-                  <label htmlFor="company" className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15">
+                  <label
+                    htmlFor="company"
+                    className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
+                  >
                     <Building2 className="h-5 w-5 shrink-0 text-slate-400" />
                     <div className="flex-1">
                       <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -202,8 +231,10 @@ function AuthPage() {
                 </div>
               )}
 
-              {/* Input Email */}
-              <label htmlFor="email" className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15">
+              <label
+                htmlFor="email"
+                className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
+              >
                 <Mail className="h-5 w-5 shrink-0 text-slate-400" />
                 <div className="flex-1">
                   <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -226,9 +257,11 @@ function AuthPage() {
                 )}
               </label>
 
-              {/* Input Password (Kecuali Mode Lupa Password) */}
               {mode !== "forgot" && (
-                <label htmlFor="pw" className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15">
+                <label
+                  htmlFor="pw"
+                  className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm transition-all focus-within:border-[#0284c7] focus-within:ring-2 focus-within:ring-[#0284c7]/15"
+                >
                   <Lock className="h-5 w-5 shrink-0 text-slate-400" />
                   <div className="flex-1">
                     <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -256,7 +289,6 @@ function AuthPage() {
                 </label>
               )}
 
-              {/* Link Lupa Password */}
               {mode === "in" && (
                 <div className="flex justify-end px-1">
                   <button
@@ -269,7 +301,6 @@ function AuthPage() {
                 </div>
               )}
 
-              {/* Tombol Action */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   type="submit"
@@ -279,7 +310,6 @@ function AuthPage() {
                   {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {mode === "in" ? "Masuk" : mode === "up" ? "Daftar" : "Kirim Tautan Reset"}
                 </button>
-
                 {mode !== "forgot" ? (
                   <button
                     type="button"
