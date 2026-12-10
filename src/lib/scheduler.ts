@@ -14,13 +14,6 @@ export interface GeneratedSession {
   trainer_name: string | null;
 }
 
-/**
- * A unit is a block of materials that one trainer teaches together.
- * - siang: heavy afternoon track (Alat Berat, or Ketinggian & Pengelasan + Environmental)
- * - sr: Safety Riding — paired with the afternoon trainer of the same class
- * - k3: K3 Umum + Perilaku Safety — always the same trainer, never an afternoon-heavy trainer
- * - flex: Post Test, Pembagian Makan Siang and any other material — spread to give every active trainer a session
- */
 type Kind = "siang" | "sr" | "k3" | "flex";
 interface Unit {
   key: string;
@@ -33,6 +26,8 @@ const toMinutes = (t: string) => {
   const [h = 0, m = 0] = t.split(/[.:]/).map(Number);
   return h * 60 + m;
 };
+const unitMinutes = (u: Unit) =>
+  u.materials.reduce((sum, m) => sum + Math.max(15, toMinutes(m.end_time) - toMinutes(m.start_time)), 0);
 const overlaps = (a: Material, b: Material) =>
   toMinutes(a.start_time) < toMinutes(b.end_time) && toMinutes(b.start_time) < toMinutes(a.end_time);
 
@@ -45,7 +40,6 @@ export const HSE_NAME = "HSE Compliance";
 export const isHse = (t: { name: string }) => t.name.trim().toLowerCase() === HSE_NAME.toLowerCase();
 export const WEEKDAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
-/** Pure calendar arithmetic in UTC so the chosen date never shifts with the device time zone. */
 export function addDays(dateStr: string, n: number) {
   const d = new Date(dateStr + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
@@ -53,7 +47,6 @@ export function addDays(dateStr: string, n: number) {
 }
 export const weekdayOf = (dateStr: string) => new Date(dateStr + "T00:00:00Z").getUTCDay();
 
-/** Build the list of training dates, skipping weekdays not selected (0 = Minggu). */
 export function buildTrainingDates(startDate: string, days: number, weekdays: number[]) {
   const out: string[] = [];
   if (!weekdays.length || !startDate) return out;
@@ -103,6 +96,7 @@ export function generateSchedule(opts: {
   materials: Material[];
   weekdays?: number[];
   history?: HistoryRow[];
+  seedOffset?: number;
 }): GeneratedSession[] {
   const allActive = opts.trainers.filter((t) => t.status === "Aktif");
   const active = allActive.filter((t) => !isHse(t));
@@ -129,7 +123,8 @@ export function generateSchedule(opts: {
       heavyCount.set(h.trainer_id, m);
     }
   }
-  const rotationOffset = new Set(hist.map((h) => h.session_date)).size;
+
+  const rotationOffset = new Set(hist.map((h) => h.session_date)).size + (opts.seedOffset ?? 0);
   const out: GeneratedSession[] = [];
   let sort = 0;
 
@@ -140,6 +135,8 @@ export function generateSchedule(opts: {
     const busy = new Map<string, Material[]>();
     const classOf = new Map<string, string>();
     const kinds = new Map<string, Unit[]>();
+    const daySessions = new Map<string, number>();
+    const dayMinutes = new Map<string, number>();
     const assigned = new Map<Unit, Trainer | null>();
 
     const canTake = (t: Trainer, u: Unit) => {
@@ -154,6 +151,7 @@ export function generateSchedule(opts: {
       if (u.kind === "siang" && (hasK3 || hasHeavy)) return false;
       return true;
     };
+
     const repeated = (id: string, u: Unit) => (lastKeys.get(id)?.has(histKey(u.key, u.materials[0]?.name)) ? 1 : 0);
     const heavy = (id: string, u: Unit) => (u.kind === "siang" || u.kind === "k3" ? heavyCount.get(id)?.get(u.key) ?? 0 : 0);
 
@@ -163,22 +161,35 @@ export function generateSchedule(opts: {
         .filter(({ t }) => canTake(t, u))
         .sort((a, b) => {
           if (preferUnused) {
-            const ua = (kinds.get(a.t.id)?.length ?? 0) === 0 ? 0 : 1;
-            const ub = (kinds.get(b.t.id)?.length ?? 0) === 0 ? 0 : 1;
+            const ua = (daySessions.get(a.t.id) ?? 0) === 0 ? 0 : 1;
+            const ub = (daySessions.get(b.t.id) ?? 0) === 0 ? 0 : 1;
             if (ua !== ub) return ua - ub;
           }
-          const ra = repeated(a.t.id, u), rb = repeated(b.t.id, u);
+          // 1. Utamakan pemerataan jumlah sesi di hari ini
+          const sa = daySessions.get(a.t.id) ?? 0;
+          const sb = daySessions.get(b.t.id) ?? 0;
+          if (sa !== sb) return sa - sb;
+          // 2. Utamakan pemerataan total menit mengajar di hari ini
+          const ma = dayMinutes.get(a.t.id) ?? 0;
+          const mb = dayMinutes.get(b.t.id) ?? 0;
+          if (ma !== mb) return ma - mb;
+          // 3. Hindari materi yang sama dengan hari sebelumnya
+          const ra = repeated(a.t.id, u);
+          const rb = repeated(b.t.id, u);
           if (ra !== rb) return ra - rb;
-          const ka = kinds.get(a.t.id)?.length ?? 0, kb = kinds.get(b.t.id)?.length ?? 0;
-          if (ka !== kb) return ka - kb;
-          const ha = heavy(a.t.id, u), hb = heavy(b.t.id, u);
+          // 4. Rotasi materi berat dari histori
+          const ha = heavy(a.t.id, u);
+          const hb = heavy(b.t.id, u);
           if (ha !== hb) return ha - hb;
-          const la = load.get(a.t.id) ?? 0, lb = load.get(b.t.id) ?? 0;
+          // 5. Total beban 60 hari terakhir
+          const la = load.get(a.t.id) ?? 0;
+          const lb = load.get(b.t.id) ?? 0;
           if (la !== lb) return la - lb;
           return a.idx - b.idx;
         });
       return c[0]?.t ?? null;
     };
+
     const commit = (u: Unit, t: Trainer | null) => {
       assigned.set(u, t);
       if (!t) return;
@@ -192,9 +203,10 @@ export function generateSchedule(opts: {
       busy.set(t.id, [...(busy.get(t.id) ?? []), ...u.materials]);
       classOf.set(t.id, u.classLabel);
       kinds.set(t.id, [...(kinds.get(t.id) ?? []), u]);
+      daySessions.set(t.id, (daySessions.get(t.id) ?? 0) + u.materials.length);
+      dayMinutes.set(t.id, (dayMinutes.get(t.id) ?? 0) + unitMinutes(u));
     };
 
-    // 1. Afternoon tracks first (Minggu: HSE Compliance takes one of them)
     const siangUnits = units.filter((u) => u.kind === "siang");
     let hseUnit: Unit | null = null;
     if (isSunday && hse && siangUnits.length) {
@@ -203,17 +215,17 @@ export function generateSchedule(opts: {
     }
     for (const u of siangUnits) if (u !== hseUnit) commit(u, pick(u, rotated));
 
-    // 2. Safety Riding goes to an afternoon trainer of the same class
     for (const u of units.filter((x) => x.kind === "sr")) {
       const partners = rotated.filter(
-        (t) => (kinds.get(t.id) ?? []).some((x) => x.kind === "siang" && x.classLabel === u.classLabel) &&
+        (t) =>
+          (kinds.get(t.id) ?? []).some((x) => x.kind === "siang" && x.classLabel === u.classLabel) &&
           !(kinds.get(t.id) ?? []).some((x) => x.kind === "sr"),
       );
       commit(u, pick(u, partners) ?? pick(u, rotated, true));
     }
-    // 3. K3 Umum + Perilaku (never an afternoon-heavy trainer)
+
     for (const u of units.filter((x) => x.kind === "k3")) commit(u, pick(u, rotated, true));
-    // 4. Remaining materials: give every unused active trainer a session first
+
     const flex = units
       .filter((x) => x.kind === "flex")
       .sort((a, b) => toMinutes(a.materials[0]!.start_time) - toMinutes(b.materials[0]!.start_time));
@@ -237,7 +249,7 @@ export function generateSchedule(opts: {
         });
       }
     }
-    // Update "last training day" per trainer for the next day
+
     kinds.forEach((us, id) => lastKeys.set(id, new Set(us.map((u) => histKey(u.key, u.materials[0]?.name)))));
     if (hseUnit && hse) lastKeys.set(hse.id, new Set([hseUnit.key]));
   });
@@ -259,7 +271,6 @@ export interface CheckItem {
   detail?: string | undefined;
 }
 
-/** Validation checklist shown before a generated schedule is saved. */
 export function validateSchedule(
   sessions: GeneratedSession[],
   opts: { trainers: Trainer[]; dates: string[]; classCount: number; materials: Material[] },
@@ -271,7 +282,6 @@ export function validateSchedule(
   const units = buildUnits(opts.materials, opts.classCount);
   const capacity = units.length;
 
-  // 1. Semua trainer aktif masuk
   const missing = new Set<string>();
   byDay.forEach((list) => {
     const ids = new Set(list.map((s) => s.trainer_id));
@@ -279,12 +289,11 @@ export function validateSchedule(
   });
   const allIn: CheckItem =
     missing.size === 0
-      ? { label: "Semua trainer aktif sudah masuk", ok: true }
+      ? { label: "Semua trainer terpilih sudah masuk", ok: true }
       : capacity < active.length
-        ? { label: "Semua trainer aktif sudah masuk", ok: true, detail: `Slot materi per hari (${capacity}) lebih sedikit dari trainer aktif (${active.length}); trainer bergantian per hari.` }
-        : { label: "Semua trainer aktif sudah masuk", ok: false, detail: `Belum masuk: ${[...missing].join(", ")}` };
+        ? { label: "Semua trainer terpilih sudah masuk", ok: true, detail: `Slot materi per hari (${capacity}) lebih sedikit dari trainer aktif (${active.length}); trainer bergantian per hari.` }
+        : { label: "Semua trainer terpilih sudah masuk", ok: false, detail: `Belum masuk: ${[...missing].join(", ")}` };
 
-  // 2. Bentrok
   const clashes: string[] = [];
   byDay.forEach((list, date) => {
     const per = new Map<string, GeneratedSession[]>();
@@ -299,7 +308,6 @@ export function validateSchedule(
     });
   });
 
-  // 3. Materi terlarang & 5. pairing
   const forbidden: string[] = [];
   const pairing: string[] = [];
   byDay.forEach((list, date) => {
@@ -328,7 +336,6 @@ export function validateSchedule(
     }
   });
 
-  // 4. Tanggal
   const got = [...byDay.keys()].sort();
   const datesOk = got.length === opts.dates.length && got.every((d, i) => d === opts.dates[i]);
   const empty = sessions.filter((s) => !s.trainer_id).length;
