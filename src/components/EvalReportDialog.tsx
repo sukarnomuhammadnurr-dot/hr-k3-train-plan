@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, Eye, FileSpreadsheet, FileText, Loader2, Star } from "lucide-react";
+import { ArrowLeft, Eye, FileSpreadsheet, FileText, Loader2, SlidersHorizontal, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,13 +33,14 @@ type Props = { open: boolean; onOpenChange: (v: boolean) => void; rows: EvalRow[
 export function EvalReportDialog({ open, onOpenChange, rows, trainers, monthly }: Props) {
   const company = useSettings();
   const now = new Date();
-  const [sel, setSel] = useState<string[]>([]); // empty = semua
+  const [sel, setSel] = useState<string[]>([]);
   const [month, setMonth] = useState(String(now.getMonth()));
   const [year, setYear] = useState(String(now.getFullYear()));
   const [date, setDate] = useState("");
   const [cat, setCat] = useState("all");
   const [sent, setSent] = useState("all");
   const [rating, setRating] = useState("all");
+  const [more, setMore] = useState(false);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const pagesRef = useRef<HTMLDivElement>(null);
@@ -123,15 +124,30 @@ export function EvalReportDialog({ open, onOpenChange, rows, trainers, monthly }
                 </div>
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-3">
+
+            <div className="grid gap-3 sm:grid-cols-2">
               {pick("Bulan", month, setMonth, [["all", "Semua bulan"], ...MONTHS.map((m, i) => [String(i), m] as [string, string])])}
               {pick("Tahun", year, setYear, [["all", "Semua tahun"], ...years.map((y) => [String(y), String(y)] as [string, string])])}
-              {!monthly && <div className="space-y-1"><Label>Tanggal (opsional)</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>}
-              {!monthly && pick("Kategori", cat, setCat, [["all", "Semua kategori komentar"], ...COMMENT_CATS.map((c) => [c, c] as [string, string])])}
-              {!monthly && pick("Jenis Komentar", sent, setSent, [["all", "Semua"], ["positif", "Komentar positif"], ["negatif", "Komentar negatif"]])}
-              {!monthly && pick("Rating", rating, setRating, [["all", "Semua rating"], ...[5, 4, 3, 2, 1].map((n) => [String(n), "★".repeat(n)] as [string, string])])}
             </div>
-            <div className="flex justify-end"><Button className="gap-2" onClick={() => { if (monthly) setSel([]); setPreview(true); }}><Eye className="h-4 w-4" /> Preview Laporan</Button></div>
+
+            {!monthly && more && (
+              <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+                <div className="space-y-1"><Label>Tanggal spesifik (opsional)</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+                {pick("Kategori", cat, setCat, [["all", "Semua kategori komentar"], ...COMMENT_CATS.map((c) => [c, c] as [string, string])])}
+                {pick("Jenis Komentar", sent, setSent, [["all", "Semua"], ["positif", "Komentar positif"], ["negatif", "Komentar negatif"]])}
+                {pick("Rating", rating, setRating, [["all", "Semua rating"], ...[5, 4, 3, 2, 1].map((n) => [String(n), "★".repeat(n)] as [string, string])])}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-1">
+              {!monthly ? (
+                <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground" onClick={() => setMore((v) => !v)}>
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  {more ? "Sembunyikan filter tambahan" : "Filter tambahan (tanggal, kategori, rating)"}
+                </Button>
+              ) : <span />}
+              <Button className="gap-2" onClick={() => { if (monthly) setSel([]); setPreview(true); }}><Eye className="h-4 w-4" /> Preview Laporan</Button>
+            </div>
           </div>
         ) : (
           <div className="space-y-3">
