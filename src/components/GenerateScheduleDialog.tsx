@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle2, Loader2, Sparkles, XCircle, Info } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Info, Loader2, Shuffle, Sparkles, XCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { formatLongDate, materialsQuery, trainersQuery } from "@/lib/queries";
@@ -27,6 +29,7 @@ import {
   WEEKDAYS,
   type CheckItem,
   type GeneratedSession,
+  type HistoryRow,
 } from "@/lib/scheduler";
 
 const todayJakarta = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
@@ -39,25 +42,80 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
   const [classCount, setClassCount] = useState("1");
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5, 6, 0]);
   const [thursday, setThursday] = useState("ya");
+  const [pickedIds, setPickedIds] = useState<string[] | null>(null);
+  const [seedOffset, setSeedOffset] = useState(0);
+  const [historyCache, setHistoryCache] = useState<HistoryRow[]>([]);
   const [draft, setDraft] = useState<{
     sessions: GeneratedSession[];
     checks: CheckItem[];
     dates: string[];
   } | null>(null);
   const [checking, setChecking] = useState(false);
+
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { data: trainers } = useQuery(trainersQuery);
   const { data: materials } = useQuery(materialsQuery);
-  const activeCount = trainers?.filter((t) => t.status === "Aktif" && !isHse(t)).length ?? 0;
+
+  const activeTrainers = useMemo(
+    () => (trainers ?? []).filter((t) => t.status === "Aktif"),
+    [trainers],
+  );
+  const nonHseActive = useMemo(
+    () => activeTrainers.filter((t) => !isHse(t)),
+    [activeTrainers],
+  );
+
+  useEffect(() => {
+    if (pickedIds === null && nonHseActive.length > 0) {
+      setPickedIds(nonHseActive.map((t) => t.id));
+    }
+  }, [nonHseActive, pickedIds]);
+
+  const selectedTrainers = useMemo(() => {
+    const ids = new Set(pickedIds ?? nonHseActive.map((t) => t.id));
+    return activeTrainers.filter((t) => isHse(t) || ids.has(t.id));
+  }, [activeTrainers, nonHseActive, pickedIds]);
+
+  const activeCount = selectedTrainers.filter((t) => !isHse(t)).length;
   const effectiveDays = weekdays.filter((d) => d !== 4 || thursday === "ya");
+
   const toggleDay = (d: number) =>
     setWeekdays((w) => (w.includes(d) ? w.filter((x) => x !== d) : [...w, d]));
+
+  const toggleTrainer = (id: string) =>
+    setPickedIds((prev) => {
+      const cur = prev ?? nonHseActive.map((t) => t.id);
+      return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+    });
+
+  const buildDraft = (hist: HistoryRow[], offset: number) => {
+    if (!materials) return;
+    const dates = buildTrainingDates(startDate, days, effectiveDays);
+    if (!dates.length) throw new Error("Tidak ada hari training yang bisa dibuat");
+    const sessions = generateSchedule({
+      startDate,
+      days,
+      classCount: Number(classCount),
+      trainers: selectedTrainers,
+      materials,
+      weekdays: effectiveDays,
+      history: hist,
+      seedOffset: offset,
+    });
+    const checks = validateSchedule(sessions, {
+      trainers: selectedTrainers,
+      dates,
+      classCount: Number(classCount),
+      materials,
+    });
+    setDraft({ sessions, checks, dates });
+  };
 
   const prepare = async () => {
     try {
       if (!trainers || !materials) throw new Error("Data belum siap");
-      if (activeCount < 2) throw new Error("Minimal 2 trainer aktif diperlukan");
+      if (activeCount < 2) throw new Error("Pilih minimal 2 trainer untuk batch ini");
       if (!effectiveDays.length) throw new Error("Pilih minimal satu hari training");
       setChecking(true);
       const { data: history, error: he } = await supabase
@@ -68,31 +126,50 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
         .order("session_date")
         .limit(5000);
       if (he) throw he;
-      const dates = buildTrainingDates(startDate, days, effectiveDays);
-      if (!dates.length) throw new Error("Tidak ada hari training yang bisa dibuat");
-      const opts = {
-        startDate,
-        days,
-        classCount: Number(classCount),
-        trainers,
-        materials,
-        weekdays: effectiveDays,
-        history: history ?? [],
-      };
-      const sessions = generateSchedule(opts);
-      const checks = validateSchedule(sessions, {
-        trainers,
-        dates,
-        classCount: Number(classCount),
-        materials,
-      });
-      setDraft({ sessions, checks, dates });
+      const hist = history ?? [];
+      setHistoryCache(hist);
+      setSeedOffset(0);
+      buildDraft(hist, 0);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setChecking(false);
     }
   };
+
+  const reshuffle = () => {
+    const next = seedOffset + 1;
+    setSeedOffset(next);
+    buildDraft(historyCache, next);
+  };
+
+  const updateSessionTrainer = (sortOrder: number, newTrainerId: string) => {
+    if (!draft || !materials) return;
+    const picked = activeTrainers.find((t) => t.id === newTrainerId) ?? null;
+    const updated = draft.sessions.map((s) =>
+      s.sort_order === sortOrder
+        ? { ...s, trainer_id: picked?.id ?? null, trainer_name: picked?.name ?? null }
+        : s,
+    );
+    const checks = validateSchedule(updated, {
+      trainers: selectedTrainers,
+      dates: draft.dates,
+      classCount: Number(classCount),
+      materials,
+    });
+    setDraft({ ...draft, sessions: updated, checks });
+  };
+
+  const workload = useMemo(() => {
+    if (!draft) return [];
+    const counts = new Map<string, number>();
+    for (const t of selectedTrainers) if (!isHse(t)) counts.set(t.name, 0);
+    for (const s of draft.sessions) {
+      if (s.trainer_name) counts.set(s.trainer_name, (counts.get(s.trainer_name) ?? 0) + 1);
+    }
+    return [...counts.entries()];
+  }, [draft, selectedTrainers]);
+
   const valid = !!draft && draft.checks.every((c) => c.ok);
 
   const mutation = useMutation({
@@ -142,70 +219,109 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[540px]">
+      <DialogContent className={cn("max-h-[92vh] overflow-y-auto", draft ? "sm:max-w-[780px]" : "sm:max-w-[540px]")}>
         <DialogHeader>
           <div className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
             <Sparkles className="h-3 w-3" />
             {draft ? "Langkah 2 dari 2" : "Langkah 1 dari 2"}
           </div>
-          <DialogTitle>{draft ? "Konfirmasi Jadwal" : "Buat Jadwal Otomatis"}</DialogTitle>
+          <DialogTitle>{draft ? "Preview & Sesuaikan Jadwal" : "Buat Jadwal Otomatis"}</DialogTitle>
           <DialogDescription>
             {draft
-              ? "Periksa tanggal dan hasil pengecekan sebelum jadwal disimpan."
-              : `Sistem membagi trainer secara round robin. ${activeCount} trainer aktif akan dirotasi.`}
+              ? "Periksa pembagian trainer, acak ulang, atau tukar langsung pemateri sebelum disimpan."
+              : `Sistem meratakan jumlah sesi per hari secara adil. ${activeCount} trainer terpilih akan dirotasi.`}
           </DialogDescription>
         </DialogHeader>
 
         {draft ? (
-          <div className="space-y-5">
-            <div className="grid gap-2.5 rounded-xl border border-primary/15 bg-primary-soft/50 p-4 text-sm">
-              <div className="flex justify-between gap-4">
-                <span className="text-muted-foreground">Tanggal Mulai</span>
-                <b className="text-right text-foreground">{formatLongDate(draft.dates[0]!)}</b>
+          <div className="space-y-4">
+            {/* Rekap Beban per Trainer */}
+            <div className="rounded-xl border border-primary/15 bg-primary-soft/50 p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Rekap Beban ({draft.dates.length} Hari · {classCount} Kelas)
+                </span>
+                <Button type="button" size="sm" variant="outline" className="h-7 gap-1.5 rounded-lg text-xs" onClick={reshuffle}>
+                  <Shuffle className="h-3.5 w-3.5" /> Acak Ulang
+                </Button>
               </div>
-              {draft.dates.length > 1 && (
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Sampai Tanggal</span>
-                  <b className="text-right text-foreground">
-                    {formatLongDate(draft.dates[draft.dates.length - 1]!)}
-                  </b>
-                </div>
-              )}
-              <div className="my-0.5 h-px bg-border/70" />
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Jumlah Hari</span>
-                <b className="tabular-nums">{draft.dates.length} Hari</b>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Jumlah Kelas</span>
-                <b className="tabular-nums">{classCount} Kelas</b>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Trainer Terpakai</span>
-                <b className="tabular-nums">
-                  {new Set(draft.sessions.map((s) => s.trainer_id).filter(Boolean)).size} orang
-                </b>
+              <div className="flex flex-wrap gap-1.5">
+                {workload.map(([name, count]) => (
+                  <Badge key={name} variant="secondary" className="font-medium">
+                    {name}: <b className="ml-1 text-primary">{count} sesi</b>
+                  </Badge>
+                ))}
               </div>
             </div>
 
-            <div className="space-y-2.5">
-              <Label>Checklist Validasi</Label>
-              <ul className="space-y-2 rounded-xl border border-border/70 bg-muted/25 p-3.5">
+            {/* Preview & Ganti Pemateri Langsung */}
+            <div className="max-h-[300px] space-y-3 overflow-y-auto rounded-xl border p-3">
+              {draft.dates.map((d, dayIdx) => {
+                const dayList = draft.sessions.filter((s) => s.session_date === d);
+                const classes = [...new Set(dayList.map((s) => s.class_label))];
+                return (
+                  <div key={d} className="space-y-2">
+                    <div className="sticky top-0 z-10 rounded-md bg-muted/90 px-2.5 py-1 text-xs font-bold text-foreground backdrop-blur-xs">
+                      Hari {dayIdx + 1} · {formatLongDate(d)}
+                    </div>
+                    <div className={cn("grid gap-3", classes.length > 1 ? "md:grid-cols-2" : "grid-cols-1")}>
+                      {classes.map((cls) => (
+                        <div key={cls} className="space-y-1.5 rounded-lg border bg-card p-2.5">
+                          <div className="text-xs font-semibold text-primary">Kelas {cls}</div>
+                          {dayList
+                            .filter((s) => s.class_label === cls)
+                            .map((s) => (
+                              <div key={s.sort_order} className="flex items-center justify-between gap-2 border-b pb-1.5 last:border-0 last:pb-0">
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-xs font-medium">{s.material_name}</div>
+                                  <div className="text-[10px] text-muted-foreground">
+                                    {s.start_time} - {s.end_time}
+                                  </div>
+                                </div>
+                                <Select
+                                  value={s.trainer_id ?? ""}
+                                  onValueChange={(v) => updateSessionTrainer(s.sort_order, v)}
+                                >
+                                  <SelectTrigger className="h-7 w-[155px] text-xs">
+                                    <SelectValue placeholder="Pilih pemateri" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {activeTrainers.map((t) => (
+                                      <SelectItem key={t.id} value={t.id} className="text-xs">
+                                        {t.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Checklist Validasi */}
+            <div className="space-y-1.5">
+              <Label className="text-xs">Checklist Validasi</Label>
+              <ul className="grid gap-1.5 rounded-xl border border-border/70 bg-muted/25 p-3 sm:grid-cols-2">
                 {draft.checks.map((c) => (
-                  <li key={c.label} className="flex gap-2.5 text-sm">
+                  <li key={c.label} className="flex gap-2 text-xs">
                     {c.ok ? (
                       c.detail ? (
-                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
                       ) : (
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
                       )
                     ) : (
-                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                      <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
                     )}
                     <span className="leading-snug">
                       {c.label}
                       {c.detail && (
-                        <span className="mt-0.5 block text-xs text-muted-foreground">{c.detail}</span>
+                        <span className="mt-0.5 block text-[11px] text-muted-foreground">{c.detail}</span>
                       )}
                     </span>
                   </li>
@@ -214,8 +330,8 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
             </div>
 
             {!valid && (
-              <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-sm text-destructive">
-                Jadwal tidak dapat dibuat karena aturan pembagian trainer belum terpenuhi.
+              <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                Ada aturan yang belum terpenuhi (cek checklist merah di atas sebelum menyimpan).
               </p>
             )}
 
@@ -302,6 +418,33 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
             </div>
 
             <div className="space-y-2">
+              <Label>Trainer yang Ikut Batch Ini ({activeCount} dipilih)</Label>
+              <div className="flex flex-wrap gap-2">
+                {nonHseActive.map((t) => {
+                  const on = (pickedIds ?? nonHseActive.map((x) => x.id)).includes(t.id);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => toggleTrainer(t.id)}
+                      className={cn(
+                        "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-95",
+                        on
+                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                          : "border-input/90 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                      )}
+                    >
+                      {t.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Klik nama untuk mengecualikan trainer yang sedang libur/berhalangan di jadwal ini.
+              </p>
+            </div>
+
+            <div className="space-y-2">
               <Label>Hari Training</Label>
               <div className="flex flex-wrap gap-2">
                 {[1, 2, 3, 4, 5, 6, 0].map((d) => {
@@ -365,7 +508,7 @@ export function GenerateScheduleDialog({ trigger }: { trigger?: ReactNode }) {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" /> Lanjut & Cek Jadwal
+                  <Sparkles className="h-4 w-4" /> Lanjut & Preview Jadwal
                 </>
               )}
             </Button>
