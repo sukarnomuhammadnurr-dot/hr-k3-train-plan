@@ -156,10 +156,10 @@ function AuthPage() {
             />
           </div>
 
-          <div className="relative z-10 hidden text-xs text-sky-100/80 lg:block">
-            Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.
-          </div>
-        </div>
+<div className="relative z-10 hidden flex-col gap-1 text-xs text-sky-100/80 lg:flex">
+  <div>Platform penjadwalan pelatihan &amp; sertifikasi K3/HSE terpadu.</div>
+  <div className="text-[11px] text-sky-100/50">Designed &amp; Developed by Sukarno M. Nur</div>
+</div>
 
         {/* KANAN: FORM AUTH */}
         <div className="flex items-center justify-center p-6 sm:p-10 lg:col-span-6 lg:p-14">
