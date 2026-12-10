@@ -22,6 +22,29 @@ import { superAdminQuery, useSettings } from "@/lib/appearance";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 
+function SidebarBackground() {
+  const s = useSettings() as { sidebar_bg_url?: string | null } | null | undefined;
+  const bg = s?.sidebar_bg_url;
+  if (!bg) return null;
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <img
+        src={bg}
+        alt=""
+        className="h-full w-full object-cover object-bottom opacity-90"
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(7, 30, 74, 0.99) 0%, rgba(7, 30, 74, 0.94) 38%, rgba(7, 30, 74, 0.65) 68%, rgba(7, 30, 74, 0.30) 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
 function SignOutButton({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -80,7 +103,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   );
 
   return (
-    <nav className="flex-1 overflow-y-auto pt-6 pb-4 pl-3 pr-0">
+    <nav className="relative z-10 flex-1 overflow-y-auto pt-6 pb-4 pl-3 pr-0">
       <div className="relative flex flex-col gap-1">
         {activeIndex >= 0 && (
           <div
@@ -167,7 +190,7 @@ export function AppLogo({ className }: { className?: string }) {
 function Brand() {
   const s = useSettings();
   return (
-    <div className="group flex items-center gap-3 border-b border-white/10 px-5 py-5">
+    <div className="group relative z-10 flex items-center gap-3 border-b border-white/10 px-5 py-5">
       <AppLogo className="group-hover:scale-105" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-base font-bold leading-tight tracking-tight text-sidebar-primary-foreground">
@@ -204,12 +227,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }
       `}</style>
 
-      <aside className="no-print gradient-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col md:flex">
+      <aside className="no-print gradient-sidebar relative sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-hidden md:flex">
+        <SidebarBackground />
         <Brand />
         <NavItems />
-        <div className="mt-auto border-t border-white/10 p-3">
+        <div className="relative z-10 mt-auto border-t border-white/10 p-3">
           <SignOutButton />
-          <div className="px-3.5 pt-2.5 pb-1 text-[11px] text-sidebar-foreground/50">
+          <div className="px-3.5 pt-2.5 pb-1 text-[11px] text-sidebar-foreground/60">
             © 2026 TrainPlan · Manajemen Training
           </div>
         </div>
@@ -233,14 +257,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent
             side="left"
-            className="gradient-sidebar flex w-72 flex-col border-0 p-0 text-sidebar-foreground"
+            className="gradient-sidebar relative flex w-72 flex-col overflow-hidden border-0 p-0 text-sidebar-foreground"
           >
+            <SidebarBackground />
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <Brand />
             <NavItems onNavigate={() => setOpen(false)} />
-            <div className="mt-auto border-t border-white/10 p-3">
+            <div className="relative z-10 mt-auto border-t border-white/10 p-3">
               <SignOutButton onAfterSignOut={() => setOpen(false)} />
-              <div className="px-3.5 pt-2.5 pb-1 text-[11px] text-sidebar-foreground/50">
+              <div className="px-3.5 pt-2.5 pb-1 text-[11px] text-sidebar-foreground/60">
                 © 2026 TrainPlan · Manajemen Training
               </div>
             </div>
