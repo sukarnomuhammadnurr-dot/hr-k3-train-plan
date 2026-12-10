@@ -27,13 +27,22 @@ export const Route = createFileRoute("/_authenticated/pengaturan")({
   component: SettingsPage,
 });
 
-type Patch = { logo_url?: string | null; cover_url?: string | null; theme_color?: string | null; name?: string; address?: string | null; info?: string | null };
+type Patch = {
+  logo_url?: string | null;
+  cover_url?: string | null;
+  sidebar_bg_url?: string | null;
+  theme_color?: string | null;
+  name?: string;
+  address?: string | null;
+  info?: string | null;
+};
 
 function SettingsPage() {
   const qc = useQueryClient();
   const { data: s } = useQuery(settingsQuery);
   const logoRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
+  const sidebarRef = useRef<HTMLInputElement>(null);
   const [color, setColor] = useState("#1d4ed8");
   const [info, setInfo] = useState({ name: "", address: "", info: "" });
   useEffect(() => {
@@ -46,7 +55,10 @@ function SettingsPage() {
   const save = useMutation({
     mutationFn: async (p: Patch) => {
       if (!s) throw new Error("Perusahaan tidak ditemukan");
-      const { error } = await supabase.from("companies").update(p).eq("id", s.id);
+      const { error } = await supabase
+        .from("companies")
+        .update(p as Record<string, unknown>)
+        .eq("id", s.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -56,19 +68,28 @@ function SettingsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const onFile = async (f: File | undefined, kind: "logo" | "cover") => {
+  const onFile = async (f: File | undefined, kind: "logo" | "cover" | "sidebar") => {
     if (!f) return;
     const ok = kind === "logo" ? ["image/png", "image/jpeg", "image/svg+xml"] : ["image/png", "image/jpeg"];
     if (!ok.includes(f.type)) { toast.error("Format file tidak didukung"); return; }
     try {
-      const url = kind === "logo" ? await fileToDataUrl(f, 400, true) : await fileToDataUrl(f, 1800);
-      save.mutate(kind === "logo" ? { logo_url: url } : { cover_url: url });
+      if (kind === "logo") {
+        const url = await fileToDataUrl(f, 400, true);
+        save.mutate({ logo_url: url });
+      } else if (kind === "cover") {
+        const url = await fileToDataUrl(f, 1800);
+        save.mutate({ cover_url: url });
+      } else {
+        const url = await fileToDataUrl(f, 1200);
+        save.mutate({ sidebar_bg_url: url });
+      }
     } catch {
       toast.error("Gagal membaca gambar");
     }
   };
 
   const cover = s?.cover_url ?? bannerAsset.url;
+  const sidebarBg = (s as { sidebar_bg_url?: string | null } | null | undefined)?.sidebar_bg_url;
 
   return (
     <div className="space-y-6">
@@ -137,6 +158,42 @@ function SettingsPage() {
           <div className="flex items-center gap-2">
             <Input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-16 cursor-pointer p-1" />
             <Button variant={s?.theme_color ? "default" : "outline"} onClick={() => save.mutate({ theme_color: color })}>Terapkan Custom Color</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-card border-0">
+        <CardHeader>
+          <CardTitle>D. Background Sidebar</CardTitle>
+          <CardDescription>Format JPG atau PNG (disarankan potret/vertikal). Gambar akan memudar halus dari biru gelap ke bawah.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-end gap-6">
+          <div className="gradient-sidebar relative flex h-64 w-44 flex-col justify-between overflow-hidden rounded-2xl p-4 text-white shadow-md">
+            {sidebarBg && (
+              <>
+                <img src={sidebarBg} alt="Preview Sidebar" className="absolute inset-0 h-full w-full object-cover object-bottom opacity-90" />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(7, 30, 74, 0.99) 0%, rgba(7, 30, 74, 0.92) 40%, rgba(7, 30, 74, 0.62) 70%, rgba(7, 30, 74, 0.28) 100%)",
+                  }}
+                />
+              </>
+            )}
+            <div className="relative z-10 space-y-2 text-xs">
+              <div className="font-bold">Menu Sidebar</div>
+              <div className="rounded-lg bg-white/95 px-2.5 py-1.5 font-semibold text-primary">Dashboard</div>
+              <div className="px-2.5 text-white/80">Program Training</div>
+              <div className="px-2.5 text-white/80">Jadwal</div>
+            </div>
+            <div className="relative z-10 text-[10px] text-white/70">Pratinjau Sidebar</div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <input ref={sidebarRef} type="file" accept=".png,.jpg,.jpeg" hidden onChange={(e) => { onFile(e.target.files?.[0], "sidebar"); e.target.value = ""; }} />
+            <Button onClick={() => sidebarRef.current?.click()} className="gap-2"><ImageIcon className="h-4 w-4" /> {sidebarBg ? "Ganti Background" : "Upload Gambar Sidebar"}</Button>
+            <Button variant="outline" disabled={!sidebarBg} onClick={() => save.mutate({ sidebar_bg_url: null })} className="gap-2"><RotateCcw className="h-4 w-4" /> Hapus (Polos Default)</Button>
           </div>
         </CardContent>
       </Card>
